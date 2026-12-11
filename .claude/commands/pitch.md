@@ -16,7 +16,7 @@ Use the product-pitch-builder skill with the Stark Digital theme. Run pptxgenjs 
 2. The problem: told through the person who suffers it.
 3. Why it matters: impact and cost in numbers (label estimates as estimates).
 4. Our solution: what it does, in plain words.
-5. How it works: the user journey in 3-4 steps.
+5. Meet the AI agent: what it now does on its own (before vs after: manual steps removed), where humans stay in control (approvals), and the impact counters. Business language, no tech jargon.
 6. Demo: screenshots of the key screens.
 7. Benefits and value: for users and for the business.
 8. Why this approach: the 2-3 key decisions and what we cut on purpose (from DECISIONS.md).

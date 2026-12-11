@@ -5,7 +5,7 @@ Problem understanding 8, **Thinking and approach 12**, Use of AI tools 8, **Work
 Ties go to Thinking and approach, then Working solution.
 
 ## Hard rules
-- Never use a Fable model, for the main session, for subagents, or in app code. The API key can reach Fable models, so pin app model IDs explicitly: `claude-haiku-5-5` for fast chat features, `claude-sonnet-5-5` for heavier reasoning.
+- Never use a Fable model, for the main session, for subagents, or in app code. The API key can reach Fable models, so pin the app model explicitly: `claude-opus-5-5` (allowed: "up to Opus"), with `output_config.effort` set explicitly (`low` for snappy agent steps, `medium` for planning). For refusal fallbacks use the array form naming `claude-opus-4-8`, never `fallbacks: "default"` (it may route to a model we cannot check).
 - The Anthropic API key is in the repo-root `.env` (gitignored). Use it only on the server, never in browser code, and never print or log it.
 - No client data or company code. Use realistic but made-up demo data.
 - Work on the `kunal-deshmukh` branch. Commit after every working feature with a clear message. Never force-push.
@@ -21,6 +21,23 @@ Ties go to Thinking and approach, then Working solution.
 ## Live judging
 - A Stop hook (`.claude/hooks/quality-gate.sh`) builds the app every time Claude finishes a turn. If it reports QUALITY GATE errors, fix them before anything else.
 - Run the `rubric-judge` agent **in the background** at each checkpoint: after the plan, after the core build, and before the final push. Keep building while it runs, then fix its top gaps in order of marks gained per minute.
+
+## Agentic-first (NON-NEGOTIABLE)
+Every solution is an **AI agent that does the work**. Humans only set goals and approve risky actions. A chatbot or a "summarise" button alone is NOT enough.
+- **Triggers:** the agent acts on its own on events (a new record, form, upload or message) and on a timer ("agent tick"), not only when asked.
+- **Loop:** perceive (read app data through tools) → plan → act (tools that change real app state: create, update, assign, draft, notify) → verify → log.
+- **Tools = app functions.** Use typed tools (Zod) that read and write our own data, so answers are grounded. No invented facts.
+- **Autonomy levels:** low-risk actions run automatically. Medium and high-risk actions go to an **Approvals inbox** with one-click Approve or Reject (human in the loop).
+- **Visible:** an **Agent Activity Feed** in the UI shows each step: what it saw, decided and did, and why. Also show **impact counters**: tasks auto-handled, escalated, and time or ₹ saved.
+- **Demo control:** an "Auto mode" toggle and a "Simulate incoming event" button so judges watch the agent work live.
+- **Guardrails:** a tool allowlist, schema-validated inputs, `max_iterations`, per-call timeouts, and a **rule-based fallback** so the demo never breaks without the API.
+- **Multi-agent only if it clearly helps** (for example triage agent → action agent → reviewer). One solid agent beats three shaky ones.
+
+## Claude API implementation
+- Load the `claude-api` skill before writing Claude code and follow its TypeScript docs (our JS uses the same SDK). Never guess SDK names.
+- Default: `@anthropic-ai/sdk` **tool runner** (`client.beta.messages.toolRunner` + `betaZodTool` from `@anthropic-ai/sdk/helpers/beta/zod`, with `max_iterations`). Put the approval check inside each risky tool's `run()`: queue the action to the Approvals inbox and return "queued for human approval". Use the manual loop only if the runner can't do something.
+- Opus 5.5 rejects forced `tool_choice` (`any`/`tool`). Use `auto`, `strict: true` tools, or structured outputs (`output_config.format`), and steer from the prompt. No assistant prefill.
+- All Claude calls run in `server/agent/` (key from repo-root `.env` via dotenv). The browser never sees the key.
 
 ## Stack defaults
 Vite + React + Tailwind + shadcn/ui (use the shadcn MCP), lucide-react icons, and recharts for charts. Add an Express backend only if needed. No database unless the problem demands one: use JSON files or localStorage. Check library APIs with the Context7 MCP when unsure. Use the `frontend-design` skill for all UI work, aiming for a distinctive, polished look rather than generic AI styling.

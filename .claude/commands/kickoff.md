@@ -32,8 +32,16 @@ Keep it under 300 words and avoid jargon. Judges skim.
 ## Step 3: Approach → write `DECISIONS.md`
 - **Options:** 2-3 genuinely different approaches. For each: a one-line idea, pros, cons, and whether it fits 90 minutes.
 - **Chosen approach and why.** Tie it to the user need and to the time limit.
-- **Must-have features (3):** the core flow that must work end to end in the demo.
-- **The "wow" feature (1):** the thing judges remember. If an AI-powered feature (Claude API) fits naturally, consider it, but only if it serves the user.
+- **Must-have features (3):** the core flow that must work end to end in the demo. At least one must be agent-driven.
+- **Agent design (REQUIRED, the heart of the solution):** the solution MUST be agentic: an AI agent that does the work and makes humans less necessary. Define:
+  - the agent's **goal** and the human work it removes (say which steps go from manual to automatic),
+  - **triggers** (events, timer, user goal),
+  - **tools** (4-6 app actions it can take, each marked auto or needs-approval),
+  - the **human-in-the-loop** points (only high-risk actions),
+  - the **Agent Activity Feed** and **impact counters** shown in the UI,
+  - **guardrails and fallback**.
+  Make it clear why this is better than a plain CRUD app or a chatbot.
+- **The "wow" moment (1):** the agent visibly handling a real situation on its own during the demo (for example, "Simulate event" → the agent triages, acts and logs it, and only asks the human for the risky step).
 - **Deliberately out of scope:** what we are cutting and why. This shows judgment.
 - **Stack:** follow CLAUDE.md defaults unless the problem demands otherwise, and say why.
 - **Build phases with time boxes:** use clock times computed from T0. The core flow works by T0+50, feature freeze is at T0+70, and T0+70 to T0+90 goes to judge fixes, PPT, README and push.
@@ -50,6 +58,6 @@ Commit both docs (`Add problem analysis and approach`). Then launch the `rubric-
 2. **Recommended approach**, plus the 3 must-haves and the wow feature, as bullets.
 3. **What we are cutting**, in one line.
 4. **Open questions**: only those that would change the plan. If none, say "none, sensible defaults assumed".
-5. **The build prompt**: a polished, ready-to-send prompt the user can copy as their next message to approve the plan and start the build. Put it in a code block. It should read as the user's own clear, purposeful instruction (goal, users, must-haves, wow feature, quality bar, "commit after each working feature"), because judges read PROMPTS.md.
+5. **The build prompt**: a polished, ready-to-send prompt the user can copy as their next message to approve the plan and start the build. Put it in a code block. It should read as the user's own clear, purposeful instruction (goal, users, the agent and its tools and autonomy levels, must-haves, the wow moment, quality bar, "commit after each working feature"), because judges read PROMPTS.md.
 
 Then stop and wait for approval. Do not start building.
