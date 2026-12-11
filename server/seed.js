@@ -108,6 +108,7 @@ export function buildSeed() {
     restaurant: { name: 'Saffron Table', area: 'Koregaon Park, Pune', service: 'Saturday dinner' },
     clock: T('19:30'),
     autoMode: false,
+    pressure: 'normal', // Service Pressure: normal | busy | short
     tables: tables.map((t) => ({ ...t, ...tableState[t.id] })),
     bookings,
     seatedWalkins: walkins,

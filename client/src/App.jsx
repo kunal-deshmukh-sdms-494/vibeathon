@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Eye, Zap, Hand, Check, X, LifeBuoy, Flag, Bell, AlertTriangle, MessageCircle, UserPlus, Clock, FastForward,
-  RotateCcw, Loader2, Inbox, Utensils, Send, Power,
+  RotateCcw, Loader2, Inbox, Utensils, Send, Power, Timer,
 } from 'lucide-react'
 
 const api = async (path, opts = {}) => {
@@ -56,12 +56,14 @@ export default function App() {
       <main className="mx-auto max-w-[1500px] px-4 md:px-6 pb-12 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section className="min-w-0 space-y-6">
           <FloorMap tables={state.tables} selected={selected} onSelect={setSelected} />
-          {selected && <TableDetail t={state.tables.find((t) => t.id === selected)} onClose={() => setSelected(null)}
-            onClear={(id) => run('clear', () => post(`/tables/${id}/clear`), `${id} marked cleared. The agent is checking the waitlist.`)} />}
+          {selected && <TableDetail t={state.tables.find((t) => t.id === selected)} onClose={() => setSelected(null)} busy={busy}
+            onClear={(id) => run('clear', () => post(`/tables/${id}/clear`), `${id} marked cleared. The agent is checking the waitlist.`)}
+            onWatch={(id, action) => recordStep(run, id, action)} />}
           <Lists state={state} tab={tab} setTab={setTab} />
         </section>
-        <aside className="space-y-6 min-w-0 lg:sticky lg:top-4 lg:self-start">
+        <aside className="space-y-6 min-w-0">
           <Approvals pending={pending} recent={approvals.filter((a) => a.status !== 'pending').slice(0, 3)} run={run} />
+          <NeedsAttention state={state} run={run} busy={busy} onSelect={setSelected} />
           <Feed activity={activity} agentBusy={state.agentBusy} />
         </aside>
       </main>
@@ -329,7 +331,31 @@ function TableTile({ t, active, onSelect }) {
   )
 }
 
-function TableDetail({ t, onClose, onClear }) {
+const NEXT_STEP = { awaiting_order: { action: 'order_taken', label: 'Order taken' }, awaiting_food: { action: 'food_served', label: 'Food served' } }
+const STEP_DONE = { start: 'Service watch started: awaiting order.', order_taken: 'Order taken recorded: now awaiting food.', food_served: 'Food served recorded. Watch complete.' }
+function recordStep(run, id, action) {
+  return run(`watch-${id}`, () => post(`/tables/${id}/watch`, { action }), `${id}: ${STEP_DONE[action]}`)
+}
+
+function ServiceWatch({ t, onWatch, busy }) {
+  if (t.status !== 'seated') return null
+  const w = t.watch
+  const next = w && NEXT_STEP[w.step]
+  const pending = busy === `watch-${t.id}`
+  return (
+    <div className="w-full flex flex-wrap items-center gap-3 border-t border-dashed border-rule-2 pt-3 text-sm">
+      <span className="text-ink-2">Service watch:</span>
+      {!w && <span className="text-ink-3">not tracking</span>}
+      {w && <span><span className="font-medium">{w.stepLabel}</span> <span className="text-ink-2 tnum">{w.step === 'served' ? `at ${w.sinceLabel}` : `for ${w.elapsed} min (since ${w.sinceLabel})`}</span></span>}
+      <span className="ml-auto flex gap-2">
+        {next && <button disabled={pending} onClick={() => onWatch(t.id, next.action)} className="rounded-md bg-olive hover:bg-[#485731] disabled:opacity-50 text-white px-3 py-1.5 text-sm font-medium">{next.label}</button>}
+        {(!w || w.step === 'served') && <button disabled={pending} onClick={() => onWatch(t.id, 'start')} className="inline-flex items-center gap-1.5 rounded-md border border-ink/25 hover:bg-paper disabled:opacity-50 px-3 py-1.5 text-sm"><Timer size={14} aria-hidden /> {w ? 'Start a new watch' : 'Start service watch'}</button>}
+      </span>
+    </div>
+  )
+}
+
+function TableDetail({ t, onClose, onClear, onWatch, busy }) {
   if (!t) return null
   return (
     <div className="drop bg-sheet rounded-xl border border-rule-2 p-4 flex flex-wrap items-center gap-4">
@@ -345,6 +371,7 @@ function TableDetail({ t, onClose, onClear }) {
         {t.status === 'seated' && <button onClick={() => onClear(t.id)} className="rounded-md bg-aubergine hover:bg-aubergine-2 text-white px-3 py-2 text-sm">Mark table cleared</button>}
         <button onClick={onClose} className="rounded-md border border-rule-2 hover:bg-paper px-3 py-2 text-sm">Close</button>
       </div>
+      <ServiceWatch t={t} onWatch={onWatch} busy={busy} />
     </div>
   )
 }
@@ -465,6 +492,54 @@ function Outbox({ list }) {
 function Pill({ tone, children }) {
   const cls = { seated: 'bg-olive-soft text-olive', late: 'bg-oxblood-soft text-oxblood', held: 'bg-brass-soft text-brass-ink' }[tone] || 'bg-paper text-ink-2 border border-rule'
   return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${cls}`}>{children}</span>
+}
+
+/* ---------------- Needs attention (host-entered service watch) ---------------- */
+function NeedsAttention({ state, run, busy, onSelect }) {
+  const alerts = state.serviceAlerts || []
+  const targets = state.pressureTargets?.[state.pressure] || { awaiting_order: 8, awaiting_food: 15 }
+  const watched = state.tables.filter((t) => t.watch && t.watch.step !== 'served').length
+  const modes = Object.entries(state.pressureTargets || {})
+  return (
+    <section aria-labelledby="na-h" className={`rounded-xl border p-4 ${alerts.length ? 'bg-sheet border-oxblood/50' : 'bg-sheet border-rule-2'}`}>
+      <h2 id="na-h" className="flex items-center gap-2">
+        <Timer size={18} className={alerts.length ? 'text-oxblood' : 'text-ink-2'} aria-hidden />
+        <span className="font-display text-2xl font-semibold">Needs attention</span>
+        {alerts.length > 0 && <span className="ml-auto rounded-full bg-oxblood text-white text-sm px-2.5 tnum">{alerts.length}</span>}
+      </h2>
+      <div className="mt-2" role="radiogroup" aria-label="Service pressure">
+        <div className="text-xs text-ink-2 mb-1">Service pressure</div>
+        <div className="inline-flex rounded-md border border-rule-2 overflow-hidden text-sm">
+          {modes.map(([key, m]) => (
+            <button key={key} role="radio" aria-checked={state.pressure === key} disabled={busy === 'pressure'}
+              onClick={() => state.pressure !== key && run('pressure', () => post('/pressure', { mode: key }), `Service pressure: ${m.label}. Alert targets updated.`)}
+              className={`px-3 py-1.5 border-l first:border-l-0 border-rule-2 ${state.pressure === key ? 'bg-aubergine text-white' : 'hover:bg-paper'}`}>{m.label}</button>
+          ))}
+        </div>
+        <p className="text-xs text-ink-3 mt-1">Demo alert targets: order within {targets.awaiting_order} min, food within {targets.awaiting_food} min. Steps are entered by the host.</p>
+      </div>
+      {alerts.length === 0 ? (
+        <p className="text-sm text-ink-2 mt-3">{watched ? `${watched} table${watched > 1 ? 's' : ''} on watch, all within target.` : 'No tables on watch. Tap a seated table and start a service watch.'}</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-rule">
+          {alerts.map((a) => {
+            const next = NEXT_STEP[a.step]
+            return (
+              <li key={a.tableId} className="drop flex items-center gap-3 py-2">
+                <button onClick={() => onSelect(a.tableId)} className="font-display text-2xl font-semibold w-12 text-left" aria-label={`Show ${a.tableId} on the floor`}>{a.tableId}</button>
+                <div className="min-w-0 text-sm">
+                  <div className="font-medium">{a.stepLabel}{a.guest ? <span className="text-ink-3 font-normal">, {a.guest}</span> : null}</div>
+                  <div className="text-oxblood tnum text-xs">{a.elapsed} min (target {a.target})</div>
+                </div>
+                {next && <button disabled={busy === `watch-${a.tableId}`} onClick={() => recordStep(run, a.tableId, next.action)}
+                  className="ml-auto rounded-md bg-olive hover:bg-[#485731] disabled:opacity-50 text-white px-3 py-1.5 text-sm font-medium shrink-0">{next.label}</button>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
 }
 
 /* ---------------- Approvals ---------------- */

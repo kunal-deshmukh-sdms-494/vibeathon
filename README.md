@@ -25,6 +25,12 @@ TableTurn is a host-stand screen with an **AI Host Agent** (Claude Opus 5.5) tha
 - **Approvals inbox:** one-click Approve or Reject, with the agent's reason. If you reject, the agent keeps holding the table and doesn't ask again.
 - **Impact counters:** Auto-handled, Sent to you, No-shows rescued (₹), Host time saved, and Seat-fit % (69% at 19:30; the target is 85%).
 - **Demo controls:** Simulate a new booking message, a walk-in, a late guest or 5 minutes passing. You can also type your own booking message, turn on Auto mode (the agent checks the floor every 20 s), or run the **outage drill** (switch Claude off live and the rules engine takes over).
+- **Service Pressure and Needs attention:**
+  - The host picks Normal, Busy or Short-staffed.
+  - The host can start a service watch on any seated table, then tap Order taken and Food served.
+  - A table whose current step runs past its demo alert target appears in Needs attention, with a one-tap next step.
+  - The targets are 8/15, 6/12 and 5/10 minutes for awaiting order and awaiting food. They're demo targets, not industry standards.
+  - Steps are entered by the host; the app does not detect kitchen progress.
 - **Privacy:** Claude sees only IDs, party sizes, times and needs. Guest names, phone numbers and emails are removed before anything is sent, and the host's screen adds the names back.
 
 ## How to run

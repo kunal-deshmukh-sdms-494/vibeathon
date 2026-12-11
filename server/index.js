@@ -24,7 +24,8 @@ function view() {
     tables: s.tables.map((t) => {
       const occ = A.occupantOf(t);
       const next = s.bookings.filter((b) => ['booked', 'late'].includes(b.status) && (b.tableId === t.id || (b.extraTables || []).includes(t.id))).sort((a, b) => a.time - b.time)[0];
-      return { ...t, occupant: occ ? { id: occ.id, name: occ.name, party: occ.party, until: occ.endAt ? A.hhmm(occ.endAt) : null } : null,
+      const watch = t.status === 'seated' && t.watch ? { ...t.watch, stepLabel: A.STEP_LABEL[t.watch.step], elapsed: s.clock - t.watch.since, sinceLabel: A.hhmm(t.watch.since) } : null;
+      return { ...t, watch, occupant: occ ? { id: occ.id, name: occ.name, party: occ.party, until: occ.endAt ? A.hhmm(occ.endAt) : null } : null,
         next: next ? { id: next.id, name: next.name, party: next.party, time: A.hhmm(next.time), status: next.status, minutesLate: s.clock - next.time } : null };
     }),
     bookings: s.bookings.map((b) => ({ id: b.id, name: b.name, party: b.party, time: A.hhmm(b.time), tableId: b.tableId, extraTables: b.extraTables || [], source: b.source, status: b.status, tags: b.tags, notes: b.notes, lateRisk: b.lateRisk, minutesLate: b.status === 'late' ? s.clock - b.time : 0, msgs: Object.keys(b.msgs || {}), fromRequest: b.fromRequest || null })),
@@ -34,6 +35,7 @@ function view() {
     counters: { ...c, minutesSaved: c.autoHandled * constants.MINUTES_PER_TASK, seatFit: A.seatFit(), seatFitStart: 69,
       requestsPct: c.requestsReceived ? Math.round((c.requestsHandled / c.requestsReceived) * 100) : null },
     pendingApprovals: s.approvals.filter((a) => a.status === 'pending').length,
+    pressure: s.pressure || 'normal', pressureTargets: A.PRESSURE_TARGETS, serviceAlerts: A.serviceAlerts(),
   };
 }
 
@@ -88,6 +90,23 @@ app.post('/api/tables/:id/clear', (req, res) => {
   log({ kind: 'event', mode: 'human', tool: 'event', summary: `🧹 Host cleared ${t.id} (${t.seats} seats)`, reason: 'Host tap' });
   res.json({ ok: true });
   runAgent({ type: 'table_cleared', label: `${t.id} cleared` }).catch(() => {});
+});
+
+// Service Pressure setting and host-entered service watch
+app.post('/api/pressure', (req, res) => {
+  const r = A.setPressure(String(req.body?.mode || ''));
+  if (!r.ok) return res.status(400).json(r);
+  log({ kind: 'event', mode: 'human', tool: 'pressure', summary: `Service pressure set to ${A.PRESSURE_TARGETS[r.mode].label}`, reason: 'Host setting' });
+  res.json(r);
+});
+const WATCH_WORDS = { start: 'started a service watch on', order_taken: 'recorded order taken at', food_served: 'recorded food served at' };
+app.post('/api/tables/:id/watch', (req, res) => {
+  const action = String(req.body?.action || '');
+  if (!WATCH_WORDS[action]) return res.status(400).json({ error: 'Unknown service step' });
+  const r = A.updateWatch(req.params.id, action);
+  if (!r.ok) return res.status(400).json(r);
+  log({ kind: 'event', mode: 'human', tool: 'service_watch', summary: `Host ${WATCH_WORDS[action]} ${req.params.id}`, reason: 'Host-entered service step' });
+  res.json(r);
 });
 
 app.post('/api/agent/run', (_req, res) => { res.json({ ok: true }); runAgent({ type: 'manual', label: 'Manual run' }).catch(() => {}); });

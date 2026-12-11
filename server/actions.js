@@ -227,7 +227,7 @@ export function clearTable(tableId) {
   if (!t || t.status !== 'seated') return null;
   const occ = occupantOf(t);
   if (occ) { occ.status = 'done'; occ.endAt = s.clock; }
-  t.status = 'free'; t.occupant = null;
+  t.status = 'free'; t.occupant = null; t.watch = null;
   save();
   return t;
 }
@@ -287,3 +287,40 @@ export function advanceClock(minutes = 5) {
 }
 
 export const constants = { TURN_MIN, GRACE_MIN, RUPEES_PER_COVER, MINUTES_PER_TASK };
+
+// ---------- service watch (host-entered steps; the app does not detect kitchen progress) ----------
+// Demo alert targets in service-clock minutes, not industry standards.
+export const PRESSURE_TARGETS = {
+  normal: { label: 'Normal', awaiting_order: 8, awaiting_food: 15 },
+  busy: { label: 'Busy', awaiting_order: 6, awaiting_food: 12 },
+  short: { label: 'Short-staffed', awaiting_order: 5, awaiting_food: 10 },
+};
+export const STEP_LABEL = { awaiting_order: 'Awaiting order', awaiting_food: 'Awaiting food', served: 'Food served' };
+
+export function setPressure(mode) {
+  if (!PRESSURE_TARGETS[mode]) return { ok: false, error: `Unknown service pressure "${mode}"` };
+  db().pressure = mode; save();
+  return { ok: true, mode };
+}
+
+export function updateWatch(tableId, action) {
+  const s = db(); const t = table(tableId);
+  if (!t || t.status !== 'seated') return { ok: false, error: `${tableId} has no seated guests to watch` };
+  const step = t.watch?.step;
+  if (action === 'start') t.watch = { step: 'awaiting_order', since: s.clock, startedAt: s.clock };
+  else if (action === 'order_taken' && step === 'awaiting_order') t.watch = { ...t.watch, step: 'awaiting_food', since: s.clock };
+  else if (action === 'food_served' && step === 'awaiting_food') t.watch = { ...t.watch, step: 'served', since: s.clock };
+  else return { ok: false, error: `Can't record "${action.replace('_', ' ')}" on ${tableId} while it is ${STEP_LABEL[step] || 'not watched'}` };
+  save();
+  return { ok: true, step: t.watch.step };
+}
+
+export function serviceAlerts() {
+  const s = db();
+  const targets = PRESSURE_TARGETS[s.pressure || 'normal'];
+  return s.tables
+    .filter((t) => t.status === 'seated' && t.watch && targets[t.watch.step] !== undefined)
+    .map((t) => ({ tableId: t.id, step: t.watch.step, stepLabel: STEP_LABEL[t.watch.step], elapsed: s.clock - t.watch.since, target: targets[t.watch.step], guest: occupantOf(t)?.name || '' }))
+    .filter((a) => a.elapsed >= a.target)
+    .sort((a, b) => (b.elapsed - b.target) - (a.elapsed - a.target));
+}
