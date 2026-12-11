@@ -487,7 +487,9 @@ Done with :4000. I've reset the demo, so it's yours again. UI committed as e5671
 What's next now ??? WHat is still remaining ??
 ~~~~
 
-## Prompt 24 (17:35)
+> What it did: Listed what was done and what remained (judge, fixes, final push, /demo) and the two open decisions for the user.
+
+## Prompt 24 (17:35): final rubric-judge subagent report (auto-logged, not typed by the user)
 
 ~~~~text
 <agent-message from="ac9cb533f0b164aa7">
@@ -528,3 +530,21 @@ What's next now ??? WHat is still remaining ??
     - the 25 s timeout drops to the rules fallback.
 </agent-message>
 ~~~~
+
+> What it did: Final rubric judge: 43/50. Its quick fixes were applied: release approvals re-check the waiting party, decision-log entries, key-prompts index, pitch wording.
+
+## Prompt 25 (17:37)
+
+~~~~text
+/demo
+~~~~
+
+> What it did: Demo prep: fresh seed and dev servers, LAN URL checked, full click path dry-run on live Claude (bookings, T17 + T18 join, Kulkarni rescue), data reset.
+
+## Prompt 26 (17:39)
+
+~~~~text
+/finish
+~~~~
+
+> What it did: Re-ran the final checks, added these notes and pushed the final state.
