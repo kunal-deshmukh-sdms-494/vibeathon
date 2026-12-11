@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "concurrently -n api,web -c yellow,cyan \"node server/index.js\" \"npm --prefix client run dev\"",
     "server": "node server/index.js",
-    "seed": "node server/seed.js --reset",
+    "seed": "node server/reset.js",
     "setup": "npm install && npm --prefix client install"
   },
   "dependencies": {

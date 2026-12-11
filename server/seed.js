@@ -1,7 +1,6 @@
 // Realistic, made-up demo data for "Saffron Table", Koregaon Park, Pune (Saturday dinner).
 // Counts match PROBLEM.md / DECISIONS.md: 20 tables (72 seats), 30 bookings, 4 walk-ins,
 // 4 late-risk bookings, 3 scripted free-text requests, Seat-fit ~69% at start.
-import { fileURLToPath } from 'node:url';
 
 export const T = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 export const TURN_MIN = 90;          // average table turn time
@@ -125,8 +124,3 @@ export function buildSeed() {
   };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { resetToSeed } = await import('./store.js');
-  resetToSeed();
-  console.log('Demo data reset.');
-}
