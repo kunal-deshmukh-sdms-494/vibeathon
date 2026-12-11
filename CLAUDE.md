@@ -14,13 +14,13 @@ Ties go to Thinking and approach, then Working solution.
 0. The user starts with `/kickoff <problem statement>`. It records the statement, switches prompt logging on, and writes PROBLEM.md and DECISIONS.md. If the problem is pasted without `/kickoff`, follow `.claude/commands/kickoff.md` anyway.
 1. **Understand (10 min):** write `PROBLEM.md`: the problem in plain words, who is affected, the pain and its cost, what success looks like, and assumptions.
 2. **Approach (5 min):** write `DECISIONS.md`: 2-3 options with trade-offs, the chosen one and why, and what is deliberately out of scope. Wait for the user to approve.
-3. **Build in phases:** a working app at the end of every phase. Core flow first, then the standout feature, then polish (empty, loading and error states, mobile layout).
+3. **Build in phases** (the `agentic-builder` build order): a working app at the end of every phase. Store and domain screen → actions, approvals, feed and simulate (rules) → Claude agent → auto-mode, counters, polish. Run `/checkpoint` after each phase.
 4. **PPT:** `/pitch` builds the business deck (non-technical), a 2-minute speaking script, and judge Q&A. Start it in parallel once the core flow works.
-5. **Finish (last 10 min):** complete the README, do a final judge pass, and push.
+5. **Finish (last 10 min):** `/finish` (README, prompt notes, final judge, push), then `/demo` just before presenting.
 
 ## Live judging
 - A Stop hook (`.claude/hooks/quality-gate.sh`) builds the app every time Claude finishes a turn. If it reports QUALITY GATE errors, fix them before anything else.
-- Run the `rubric-judge` agent **in the background** at each checkpoint: after the plan, after the core build, and before the final push. Keep building while it runs, then fix its top gaps in order of marks gained per minute.
+- Run the `rubric-judge` agent **in the background** at each checkpoint (`/checkpoint` does this): after the plan, after each build phase, and before the final push. Keep building while it runs, then fix its top gaps in order of marks gained per minute.
 
 ## Agentic-first (NON-NEGOTIABLE)
 Every solution is an **AI agent that does the work**. Humans only set goals and approve risky actions. A chatbot or a "summarise" button alone is NOT enough.
@@ -40,7 +40,7 @@ Every solution is an **AI agent that does the work**. Humans only set goals and 
 - All Claude calls run in `server/agent/` (key from repo-root `.env` via dotenv). The browser never sees the key.
 
 ## Stack defaults
-Vite + React + Tailwind + shadcn/ui (use the shadcn MCP), lucide-react icons, and recharts for charts. Add an Express backend only if needed. No database unless the problem demands one: use JSON files or localStorage. Check library APIs with the Context7 MCP when unsure. Use the `frontend-design` skill for all UI work, aiming for a distinctive, polished look rather than generic AI styling.
+Vite + React + Tailwind + shadcn/ui (use the shadcn MCP), lucide-react icons, and recharts for charts. An Express backend is always included, because it hosts the agent and keeps the API key server-side. Follow the `agentic-builder` skill for layout, routes and build order. No database unless the problem demands one: use JSON files or localStorage. Check library APIs with the Context7 MCP when unsure. Use the `frontend-design` skill for all UI work, aiming for a distinctive, polished look rather than generic AI styling.
 
 ## Testing
 Before each checkpoint, use the Playwright MCP (system Google Chrome) to click through the main demo flow like a judge would. Fix any broken step, and save 3-4 clean screenshots to `docs/screenshots/` for the PPT and README.
