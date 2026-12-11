@@ -1,25 +1,45 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
+/* Service-ledger palette: ivory paper, aubergine ink, olive (seated), brass (held / agent), oxblood (late / urgent) */
 @theme {
-  --color-ink: #1B2340;
-  --color-ink-2: #3A4466;
-  --color-stone: #E4E7E1;
-  --color-stone-2: #D3D8CF;
-  --color-saffron: #E0A11B;
-  --color-saffron-soft: #FBEFD2;
-  --color-leaf: #2F7D5B;
-  --color-leaf-soft: #DCEEE4;
-  --color-chili: #C2412D;
-  --color-chili-soft: #F8E1DC;
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #F6F1E6;
+  --color-sheet: #FFFCF5;
+  --color-rule: #E3D9C4;
+  --color-rule-2: #CFC2A6;
+  --color-ink: #2B1A29;
+  --color-ink-2: #5E4E5B;
+  --color-ink-3: #8A7B86;
+  --color-aubergine: #3A1F36;
+  --color-aubergine-2: #4E2B49;
+  --color-olive: #56663A;
+  --color-olive-soft: #E7EAD6;
+  --color-brass: #A9843A;
+  --color-brass-soft: #F4EAD1;
+  --color-brass-ink: #6E531C;
+  --color-oxblood: #7C2230;
+  --color-oxblood-soft: #F5E1DF;
+  --font-display: "Newsreader", ui-serif, Georgia, serif;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
-html, body { background: var(--color-stone); color: var(--color-ink); font-family: var(--font-sans); }
-:focus-visible { outline: 2px solid var(--color-saffron); outline-offset: 2px; }
-@keyframes latepulse { 0%,100% { box-shadow: 0 0 0 0 rgba(194,65,45,.45) } 50% { box-shadow: 0 0 0 7px rgba(194,65,45,0) } }
-.late-pulse { animation: latepulse 1.6s ease-in-out infinite; }
-@keyframes arrive { from { background: var(--color-saffron-soft) } to { background: transparent } }
-.arrive { animation: arrive 2.4s ease-out; }
-@media (prefers-reduced-motion: reduce) { .late-pulse, .arrive { animation: none } }
+html, body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
+body { background-image: radial-gradient(rgba(43,26,41,.035) 1px, transparent 1px); background-size: 4px 4px; }
+.tnum { font-variant-numeric: tabular-nums lining-nums; }
+:focus-visible { outline: 2px solid var(--color-brass); outline-offset: 2px; border-radius: 6px; }
+
+/* Ticket / chit: perforated top edge with side notches */
+.chit { position: relative; background: var(--color-sheet); border: 1px solid var(--color-rule-2); border-top: 2px dashed var(--color-oxblood); }
+.chit::before, .chit::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 999px; background: var(--color-brass-soft); border: 1px solid var(--color-rule-2); }
+.chit::before { left: -9px; } .chit::after { right: -9px; }
+
+/* Held tables: faint diagonal hatch so "held" reads without colour */
+.hatch { background-image: repeating-linear-gradient(135deg, rgba(169,132,58,.16) 0 2px, transparent 2px 7px); }
+
+@keyframes latepulse { 0%,100% { box-shadow: 0 0 0 0 rgba(124,34,48,.40) } 50% { box-shadow: 0 0 0 6px rgba(124,34,48,0) } }
+.late-pulse { animation: latepulse 1.8s ease-in-out infinite; }
+@keyframes fresh { from { background-color: var(--color-brass-soft) } to { background-color: transparent } }
+.fresh { animation: fresh 2.6s ease-out; }
+@keyframes drop { from { transform: translateY(-6px); opacity: 0 } to { transform: none; opacity: 1 } }
+.drop { animation: drop .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { .late-pulse, .fresh, .drop { animation: none } }

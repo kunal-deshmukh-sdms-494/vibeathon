@@ -1,5 +1,7 @@
 // Builds presentation/TableTurn-Pitch.pptx (Stark Digital theme, 10 slides).
 // Run: NODE_PATH=/home/stark/ppt-tools/node_modules node presentation/build-pitch.cjs
+// Demo-slide images in presentation/assets/ are docs/screenshots 01-03 from commit 9d268ce
+// (02 there shows the approval card), cropped to x 318-1500, y 0-748 so they read on a projector.
 const path = require("path");
 const PptxGenJS = require("pptxgenjs");
 
@@ -11,7 +13,7 @@ const C = {
 };
 const F = "Arial"; // Stark brand fallback font: same metrics on every presenter laptop
 const ROOT = path.join(__dirname, "..");
-const SHOT = (n) => path.join(ROOT, "docs", "screenshots", n);
+const SHOT = (n) => path.join(__dirname, "assets", n); // cropped copies of docs/screenshots
 
 const pres = new PptxGenJS();
 pres.layout = "LAYOUT_WIDE";
@@ -60,7 +62,7 @@ function circleNum(s, x, y, d, n, fill = C.orange, color = C.white, size = 16) {
   s.addText("72", { x: 9.7, y: 2.95, w: 2.4, h: 1.1, fontFace: F, fontSize: 60, bold: true, color: C.white, align: "center", valign: "middle" });
   s.addText("seats · 20 tables\nSaturday dinner", { x: 9.7, y: 4.1, w: 2.4, h: 0.75, fontFace: F, fontSize: 13, color: C.orangeLight, align: "center", valign: "top" });
   s.addShape("line", { x: 10.2, y: 5.0, w: 1.4, h: 0, line: { color: C.orangeLight, width: 1 } });
-  s.addText("Saffron Table, Koregaon Park, Pune\n(made-up demo data)", { x: 9.7, y: 5.15, w: 2.4, h: 0.9, fontFace: F, fontSize: 11, italic: true, color: C.white, align: "center", valign: "top" });
+  s.addText("Saffron Table,\nKoregaon Park, Pune\n(made-up demo data)", { x: 9.7, y: 5.15, w: 2.4, h: 0.9, fontFace: F, fontSize: 11, italic: true, color: C.white, align: "center", valign: "top" });
   dots(s, W - 2.4, 0.3);
   s.addText("STARK DIGITAL MEDIA SERVICES PVT. LTD.", { x: 0.7, y: H - 0.65, w: 8, h: 0.3, fontFace: F, fontSize: 11, bold: true, color: C.orange, charSpacing: 2 });
   bar(s);
@@ -78,7 +80,7 @@ In one line: the AI agent does the host's busywork, and the human host only appr
   const items = [
     ["The phone", "Booking calls keep coming while the queue at the door grows."],
     ["WhatsApp", "Messages pile up unread, half of them in Hinglish."],
-    ["The paper register", "Double bookings. Nobody notices the 7:30 table never came."],
+    ["Paper register", "Double bookings. Nobody notices the 7:30 table never came."],
     ["The door", "Walk-ins hear “15 minutes”, wait 40, and leave."],
   ];
   const cw = 2.9, gap = 0.173, y = 1.9, ch = 3.05;
@@ -117,7 +119,7 @@ So the restaurant has empty booked tables and turned-away guests at the same tim
     s.addShape("rect", { x, y, w: cw, h: ch, fill: { color: C.card }, line: none });
     s.addShape("rect", { x, y, w: cw, h: 0.07, fill: { color: C.orange }, line: none });
     s.addText(v, { x: x + 0.2, y: y + 0.35, w: cw - 0.4, h: 1.0, fontFace: F, fontSize: 48, bold: true, color: C.orange, valign: "middle" });
-    s.addText(u, { x: x + 0.25, y: y + 1.45, w: cw - 0.45, h: 0.45, fontFace: F, fontSize: 17, bold: true, color: C.white, valign: "top" });
+    s.addText(u, { x: x + 0.25, y: y + 1.45, w: cw - 0.4, h: 0.45, fontFace: F, fontSize: 15, bold: true, color: C.white, valign: "top" });
     s.addShape("line", { x: x + 0.25, y: y + 1.98, w: 0.4, h: 0, line: { color: C.orange, width: 1.5 } });
     s.addText(d, { x: x + 0.25, y: y + 2.12, w: cw - 0.5, h: 1.45, fontFace: F, fontSize: 14, color: C.lightMid, valign: "top", lineSpacingMultiple: 1.2 });
   });
@@ -147,9 +149,9 @@ Together that's close to ₹2 lakh a month at one restaurant.`);
   s.addText("GUEST, ON WHATSAPP", { x: 0.85, y: 3.1, w: 5.2, h: 0.3, fontFace: F, fontSize: 11, bold: true, color: C.mid, charSpacing: 1 });
   s.addText("“4 log ke liye 8:45 pe table milega? wheelchair access chahiye”", { x: 0.85, y: 3.4, w: 5.3, h: 0.8, fontFace: F, fontSize: 16, italic: true, color: C.text, valign: "top" });
   s.addShape("downArrow", { x: 3.2, y: 4.4, w: 0.5, h: 0.4, fill: { color: C.orange }, line: none });
-  s.addShape("roundRect", { x: 0.6, y: 4.9, w: 5.7, h: 1.75, fill: { color: C.black }, line: none, rectRadius: 0.12 });
+  s.addShape("roundRect", { x: 0.6, y: 4.9, w: 5.7, h: 1.45, fill: { color: C.black }, line: none, rectRadius: 0.12 });
   s.addText("AI HOST AGENT, A FEW SECONDS LATER", { x: 0.85, y: 5.0, w: 5.2, h: 0.3, fontFace: F, fontSize: 11, bold: true, color: C.orange, charSpacing: 1 });
-  s.addText("Booked a 4-seat table at 8:45 in the step-free main hall, for the wheelchair. Confirmation sent to the guest.", { x: 0.85, y: 5.32, w: 5.25, h: 1.2, fontFace: F, fontSize: 15, color: C.white, valign: "top", lineSpacingMultiple: 1.15 });
+  s.addText("Booked a 4-seat table at 8:45 in the step-free main hall, for the wheelchair. Confirmation sent to the guest.", { x: 0.85, y: 5.32, w: 5.25, h: 0.95, fontFace: F, fontSize: 15, color: C.white, valign: "top", lineSpacingMultiple: 1.15 });
   // what it does
   s.addText("WHAT IT DOES, ON ITS OWN", { x: 6.9, y: 1.8, w: 5.8, h: 0.35, fontFace: F, fontSize: 12, bold: true, color: C.orange, charSpacing: 2 });
   const rows = [
@@ -240,13 +242,13 @@ Everything it does shows in a live activity feed, and these five counters show t
     ["02-no-show-approval.png", "19:45 · THE AGENT ASKS", "Kulkarni (4, T7) is 15 min late. “Release T7, seat Shah (waiting 25 min)?”"],
     ["03-rescued.png", "ONE TAP LATER", "Shah seated, table-ready message sent. No-shows rescued 1/1."],
   ];
-  const iw = 3.9, ih = iw * 950 / 1500, gap = 0.215, y = 1.85;
+  const iw = 3.9, ih = iw * 748 / 1182, gap = 0.215, y = 1.85;
   shots.forEach(([f, t, d], i) => {
     const x = 0.6 + i * (iw + gap);
     s.addShape("rect", { x: x - 0.03, y: y - 0.03, w: iw + 0.06, h: ih + 0.06, fill: { color: C.white }, line: { color: "CCCCCC", width: 0.75 } });
     s.addImage({ path: SHOT(f), x, y, w: iw, h: ih });
-    circleNum(s, x - 0.15, y - 0.17, 0.45, i + 1, C.orange, C.white, 14);
-    s.addText(t, { x, y: y + ih + 0.15, w: iw, h: 0.35, fontFace: F, fontSize: 13, bold: true, color: C.orange, charSpacing: 1 });
+    circleNum(s, x, y + ih + 0.13, 0.4, i + 1, C.orange, C.white, 13);
+    s.addText(t, { x: x + 0.5, y: y + ih + 0.15, w: iw - 0.5, h: 0.35, fontFace: F, fontSize: 13, bold: true, color: C.orange, charSpacing: 1 });
     s.addText(d, { x, y: y + ih + 0.5, w: iw, h: 0.85, fontFace: F, fontSize: 13, color: C.text, valign: "top", lineSpacingMultiple: 1.1 });
   });
   const by = 5.85, bh = 0.98;
@@ -284,9 +286,9 @@ The host taps Approve. Shah is seated, the table-ready message goes out, and the
     s.addShape("rect", { x, y, w: cw, h: ch, fill: { color: C.card }, line: none });
     s.addShape("rect", { x, y, w: cw, h: 0.07, fill: { color: C.orange }, line: none });
     s.addText(e, { x: x + 0.3, y: y + 0.25, w: cw - 0.6, h: 0.3, fontFace: F, fontSize: 12, bold: true, color: C.orange, charSpacing: 2 });
-    s.addText(h, { x: x + 0.3, y: y + 0.6, w: cw - 0.5, h: 0.55, fontFace: F, fontSize: 21, bold: true, color: C.white, valign: "top" });
+    s.addText(h, { x: x + 0.3, y: y + 0.6, w: cw - 0.5, h: 0.85, fontFace: F, fontSize: 21, bold: true, color: C.white, valign: "top" });
     s.addText(b.map((t) => ({ text: t, options: { bullet: { indent: 15 }, breakLine: true } })),
-      { x: x + 0.3, y: y + 1.3, w: cw - 0.5, h: 2.0, fontFace: F, fontSize: 14, color: C.lightMid, valign: "top", paraSpaceAfter: 8, lineSpacingMultiple: 1.1 });
+      { x: x + 0.3, y: y + 1.55, w: cw - 0.5, h: 1.8, fontFace: F, fontSize: 14, color: C.lightMid, valign: "top", paraSpaceAfter: 8, lineSpacingMultiple: 1.1 });
   });
   s.addText("OUR TARGETS: BEFORE → AFTER", { x: 0.6, y: 5.55, w: 8, h: 0.3, fontFace: F, fontSize: 11, bold: true, color: C.orange, charSpacing: 2 });
   const t = [["0% → 60%", "of no-show tables re-seated"], ["0% → 80%", "of booking requests handled by the agent"], ["69% → 85%", "seat-fit at peak"]];
@@ -317,7 +319,7 @@ Our targets: re-seat 60% of no-show tables, have the agent handle 80% of booking
     ["WhatsApp chatbot", "Only the front door is automated; the floor stays manual"],
     ["AI host agent", "Watches the clock all night and runs the whole floor; the host approves risky moves"],
   ];
-  const ow = 7.35, oh = 0.92;
+  const ow = 7.35, oh = 1.14;
   opts.forEach(([t, d], i) => {
     const y = 1.9 + i * (oh + 0.13);
     const chosen = i === 3;
@@ -325,7 +327,7 @@ Our targets: re-seat 60% of no-show tables, have the agent handle 80% of booking
     s.addShape("rect", { x: 0.6, y, w: 0.08, h: oh, fill: { color: chosen ? C.orange : "BBBBBB" }, line: none });
     s.addText(t, { x: 0.85, y, w: 2.05, h: oh, fontFace: F, fontSize: 15, bold: true, color: chosen ? C.orange : C.text, valign: "middle" });
     s.addText(d, { x: 2.9, y, w: chosen ? 3.75 : 4.9, h: oh, fontFace: F, fontSize: 12.5, color: chosen ? C.white : C.mid, valign: "middle" });
-    if (chosen) s.addText("CHOSEN", { x: 6.8, y: y + 0.27, w: 0.95, h: 0.38, fontFace: F, fontSize: 10, bold: true, color: C.white, align: "center", valign: "middle", fill: { color: C.orange } });
+    if (chosen) s.addText("CHOSEN", { x: 6.8, y: y + (oh - 0.38) / 2, w: 0.95, h: 0.38, fontFace: F, fontSize: 10, bold: true, color: C.white, align: "center", valign: "middle", fill: { color: C.orange } });
   });
   const rx = 8.2, rw = 4.53;
   s.addShape("rect", { x: rx, y: 1.9, w: rw, h: 2.75, fill: { color: C.white }, line: { color: "DDDDDD", width: 0.75 } });
@@ -336,7 +338,7 @@ Our targets: re-seat 60% of no-show tables, have the agent handle 80% of booking
     "Never breaks: if the AI is off, a rules engine keeps the floor running",
     "Private: the AI never sees guest names or phone numbers",
   ].map((t) => ({ text: t, options: { bullet: { indent: 14 }, breakLine: true } })),
-    { x: rx + 0.25, y: 2.4, w: rw - 0.45, h: 2.15, fontFace: F, fontSize: 13, color: C.text, valign: "top", paraSpaceAfter: 5 });
+    { x: rx + 0.25, y: 2.42, w: rw - 0.45, h: 2.15, fontFace: F, fontSize: 14, color: C.text, valign: "top", paraSpaceAfter: 7 });
   s.addShape("rect", { x: rx, y: 4.82, w: rw, h: 2.03, fill: { color: C.black }, line: none });
   s.addText("CUT ON PURPOSE (FOR NOW)", { x: rx + 0.25, y: 4.92, w: rw - 0.5, h: 0.35, fontFace: F, fontSize: 12, bold: true, color: C.orange, charSpacing: 2 });
   const chips = ["Deposits", "Real WhatsApp links", "Multi-outlet", "Staff rosters", "Logins", "Billing"];
@@ -364,7 +366,7 @@ We cut deposits, real WhatsApp connections, multi-outlet, staff rosters, logins 
   const p = [
     ["01", "Thought first", "Claude Code wrote the problem analysis and compared options before a line was built."],
     ["02", "Built end to end", "Claude Code, running Claude Opus 5.5, built the working app inside the 90 minutes."],
-    ["03", "Judged as we went", "An AI judge scored the work on the official rubric at each checkpoint: 17/20 on the plan, 36/50 after the first build. We fixed the gaps."],
+    ["03", "Judged live", "An AI judge scored the work on the official rubric at each checkpoint: 17/20 on the plan, 36/50 after the first build. We fixed the gaps."],
     ["04", "Tested like a judge", "An automatic check ran after every change. A browser robot clicked through the demo and took these screenshots."],
   ];
   const cw = 2.9, gap = 0.173, y = 1.9, ch = 3.65;
@@ -401,7 +403,7 @@ And inside the product, Claude Opus 5.5 is the host agent, with a rules engine a
   const d = [
     ["Real channels", "WhatsApp Business and aggregator bookings flow straight in."],
     ["Smart deposits", "Ask for a deposit only on high-risk bookings."],
-    ["Learns no-show risk", "Uses past visits to spot who may not show."],
+    ["Spots no-shows", "Uses past visits to spot who may not show."],
     ["Multi-outlet view", "One dashboard, with seat-fit and table-turn forecasts."],
   ];
   const cw = 2.9, gap = 0.173, y = 3.45, ch = 2.55;
