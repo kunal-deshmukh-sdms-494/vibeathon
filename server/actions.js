@@ -243,6 +243,11 @@ export function releaseNoShow({ bookingId, waitlistId }) {
   const s = db();
   const bk = booking(bookingId);
   if (!bk || !HOLDING.includes(bk.status)) return { ok: false, error: `${bookingId} is not an open booking` };
+  if (waitlistId) { // re-check at approval: never release a table for a party that can no longer take it
+    const w = waiting(waitlistId); const t = table(bk.tableId);
+    if (!w || w.status !== 'waiting') return { ok: false, error: `${waitlistId} is no longer waiting; nothing released` };
+    if (!t || t.seats < w.party || t.status !== 'free') return { ok: false, error: `${bk.tableId} can't take ${waitlistId} now; nothing released` };
+  }
   bk.status = 'no_show';
   const out = { ok: true, summary: `Released ${bk.tableId} (${bookingId} no-show)` };
   if (waitlistId) {

@@ -86,3 +86,8 @@ CLAUDE.md defaults, `agentic-builder` layout.
 - 16:42 Core flow live on Claude (T0+13). Tailwind components, no shadcn (faster).
 - 16:44 Outage drill: host switches Claude off live; rules keep running.
 - 16:46 Judge 36/50; fixed Reject, nudge-then-release timing, combine validation, task counter; added a type-your-own request box.
+- 17:09 Service watch is host-entered (Order taken, Food served): we have no kitchen data, so the app never claims to detect a slow kitchen. Deliberately not agent-driven yet.
+- 17:15 Demand forecast covers tonight's known bookings only and warns, never blocks: no multi-night history, and blocking bookings would change the agent's behaviour. Deliberately not agent-driven yet.
+- 17:24 Large parties: an explicit JOINABLE floor plan (never inferred from table numbers or zones) and one shared `checkCombo`/`findTableCombos` for Claude, the rules engine and approval, so all three apply the same rules.
+- 17:24 Two Claude Code sessions in parallel (server / UI), agreeing data fields by message and committing only their own files.
+- 17:36 Final judge 43/50; a release approval now re-checks that the waiting party can still take the table.

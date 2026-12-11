@@ -35,7 +35,7 @@ Speak slowly. Each agent step in the live demo takes about 5 to 15 seconds, so k
 "7:45, past the grace period. Now it asks me: give table 7 to the Shah family, who've waited 25 minutes?"
 
 [DEMO: click **Approve**. Point at the counters and the Seat-fit bar.]
-"One tap. Shah is seated, the table-ready message is sent. One no-show rescued, ₹3,000 recovered, and seat-fit is up from 69 to 73 percent."
+"One tap. Shah is seated, the table-ready message is sent. One no-show rescued, ₹3,000 recovered, and seat-fit is up from 69 percent."
 
 **Value and trust (1:35 to 1:50)** *(slide 7 or stay on the app)*
 "The host gets hours back, guests get honest answers, and the owner wins back money. The AI never sees guest names or phone numbers, and if it goes down, a rules engine keeps the floor running."
@@ -58,7 +58,7 @@ Speak slowly. Each agent step in the live demo takes about 5 to 15 seconds, so k
 3. **New booking message** again: the Hinglish request, "4 log ke liye 8:45 pe table milega? wheelchair access chahiye". Point at the feed, then open the **Bookings** tab: the guest is booked at T8 in the step-free main hall.
 4. **Kulkarni hasn't arrived**: the clock moves to 19:40 and the agent sends Kulkarni a "running late?" message.
 5. **Kulkarni hasn't arrived** again: the clock moves to 19:45, T7 turns red ("Late 15m"), "Waiting for you" shows 1, and the **Needs your decision** panel shows "Release T7 (Kulkarni, 4, 15 min late) → seat Shah (4, waiting 25 min)" with the reason.
-6. **Approve**: Shah is seated at T7 and the table-ready message is sent. Counters: "No-shows rescued" 1/1 with ₹3,000 recovered, and the Seat-fit bar moves up to about 73%.
+6. **Approve**: Shah is seated at T7 and the table-ready message is sent. Counters: "No-shows rescued" 1/1 with ₹3,000 recovered, and the Seat-fit bar moves up from 69%.
 7. *(Optional)* Type your own request in the box, for example "table for 3 at 10pm, one vegan", and click **Send**.
 8. *(Optional)* Click **Outage drill** (top right) to switch Claude off, then **Walk-in arrives**. The rules engine seats or quotes the walk-in, and the feed marks it as the fallback. Click **Outage drill** again to switch Claude back on.
 
@@ -108,7 +108,7 @@ Create a 10-slide business pitch deck for "TableTurn", an AI host agent for rest
 3. Why it matters (label as estimates): no-shows about ₹90,000/month; walk-aways about ₹80,000/month; manual booking handling about 90 host hours/month (₹27,000); seat-fit only 69% at peak. Total close to ₹2 lakh a month for one restaurant.
 4. Our solution: an AI host agent that runs the floor. Example: a guest writes "4 log ke liye 8:45 pe table milega? wheelchair access chahiye" and the agent books a table in the step-free hall and sends the confirmation. It also seats walk-ins when a table frees, sends reminders and honest wait times, and chases late guests.
 5. Meet the agent: before (host types bookings, guesses table fit and wait times, watches the door) vs after (agent does it). The human approves only two risky moves: giving a booked table away, and joining tables for a party over 6. A "no" is final. Live counters: handled by the agent, waiting for you, no-shows rescued (₹), host time saved, seat-fit (69% at 19:30, target 85%).
-6. The wow moment: 19:40 Kulkarni (party of 4, table 7) is late, so the agent sends "running late?". 19:45 the agent asks: release table 7 to the Shah family, waiting 25 minutes? The host taps Approve: Shah seated, 1/1 no-show rescued, ₹3,000 recovered, seat-fit 69% to 73%.
+6. The wow moment: 19:40 Kulkarni (party of 4, table 7) is late, so the agent sends "running late?". 19:45 the agent asks: release table 7 to the Shah family, waiting 25 minutes? The host taps Approve: Shah seated, 1/1 no-show rescued, ₹3,000 recovered, seat-fit up from 69%.
 7. Benefits: host gets about 3 hours a day back; guests get instant, honest answers in English or Hinglish; owner re-seats no-show tables, avoids ₹50-100 per guest aggregator fees and keeps guest data. Targets: no-show tables re-seated 0% to 60%; booking requests handled by the agent 0% to 80%; seat-fit 69% to 85%.
 8. Why this approach: compared aggregator apps (District/Dineout, EazyDiner, OpenTable, SevenRooms), a digital register and a WhatsApp chatbot; chose the AI host agent because no-shows are a timing problem no person can watch all night. Key decisions: start with the biggest leak, human approves anything risky, a rules engine keeps the floor running if the AI is off, the AI never sees guest names or phone numbers. Cut on purpose: deposits, real WhatsApp links, multi-outlet, staff rosters, logins, billing.
 9. How we used AI to build it: Claude Code (Claude Opus 5.5) planned and built it end to end in 90 minutes; an AI judge scored the work on the official rubric at each checkpoint (17/20 on the plan, 36/50 after the first build, gaps fixed); automatic checks after every change; a browser robot tested the demo and took screenshots; every prompt logged. Headline: "Faster, verified, higher quality".
