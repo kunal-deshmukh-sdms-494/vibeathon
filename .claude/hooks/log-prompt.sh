@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Appends each user prompt to PROMPTS.md, but only while logging is switched on
-# (the file .claude/logging-on exists). Logging is switched on when the problem
+# (the file .logging-on exists in the repo root). Logging is switched on when the problem
 # statement is given, so only prompts used for the task are recorded.
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
-[ -f "$repo/.claude/logging-on" ] || exit 0
+[ -f "$repo/.logging-on" ] || exit 0
 prompt="$(jq -r '.prompt // empty')"
 [ -n "$prompt" ] || exit 0
 log="$repo/PROMPTS.md"

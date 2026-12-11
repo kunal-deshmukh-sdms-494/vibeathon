@@ -15,7 +15,7 @@ $ARGUMENTS
 ## Step 1: Record it and switch logging on (silently, first)
 1. Save the problem statement exactly as given to `PROBLEM_STATEMENT.md` with the Write tool, under a `# Problem Statement` heading.
 2. Switch prompt logging on and log this kickoff as the first prompt. Run this from the repo root:
-   `touch .claude/logging-on && jq -n --rawfile p PROBLEM_STATEMENT.md '{prompt: ("/kickoff\n\n" + $p)}' | .claude/hooks/log-prompt.sh`
+   `touch .logging-on && jq -n --rawfile p PROBLEM_STATEMENT.md '{prompt: ("/kickoff\n\n" + $p)}' | .claude/hooks/log-prompt.sh`
 3. Commit: `Add problem statement`.
 If the problem statement above is empty, stop and ask the user to paste it.
 
@@ -27,7 +27,7 @@ If the problem statement above is empty, stop and ask the user to paste it.
 - **What success looks like:** 3 measurable outcomes.
 - **Assumptions:** what we are assuming because the statement is silent.
 - **Edge cases a judge might ask about:** 3-5.
-Keep it to one page and avoid jargon.
+Keep it under 300 words and avoid jargon. Judges skim.
 
 ## Step 3: Approach → write `DECISIONS.md`
 - **Options:** 2-3 genuinely different approaches. For each: a one-line idea, pros, cons, and whether it fits 90 minutes.
@@ -38,9 +38,12 @@ Keep it to one page and avoid jargon.
 - **Stack:** follow CLAUDE.md defaults unless the problem demands otherwise, and say why.
 - **Build phases with time boxes:** finish by 5:40 PM at the latest, leaving the rest for judging fixes, PPT, README and push.
 - **Demo data:** what realistic made-up data we will seed. No client data.
+- **Risks and cut order:** the top 3 risks with mitigations, and the order to drop features if we fall behind.
+- **Demo reachability:** if the demo needs a phone or a second device, plan how it reaches the app (LAN IP, not localhost).
+Keep DECISIONS.md under 600 words. Use tables and bullets, not prose.
 
 ## Step 4: Checkpoint
-Commit both docs (`Add problem analysis and approach`). Then launch the `rubric-judge` agent **in the background** to review PROBLEM.md and DECISIONS.md for the Problem understanding and Thinking and approach areas only. Do not wait for it.
+Commit both docs (`Add problem analysis and approach`). Then launch the `rubric-judge` agent **in the background** to review PROBLEM.md and DECISIONS.md for the Problem understanding and Thinking and approach areas only. Do not wait for it. When it reports back, apply only the fixes that take under 2 minutes, commit, and tell the user in 2-3 lines.
 
 ## Step 5: Reply to the user (short, scannable)
 1. **The problem in one line**, and who it is for.
