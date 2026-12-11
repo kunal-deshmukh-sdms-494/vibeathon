@@ -16,7 +16,7 @@ $ARGUMENTS
 1. Save the problem statement exactly as given to `PROBLEM_STATEMENT.md` with the Write tool, under a `# Problem Statement` heading.
 2. Switch prompt logging on and log this kickoff as the first prompt. Run this from the repo root:
    `touch .logging-on && jq -n --rawfile p PROBLEM_STATEMENT.md '{prompt: ("/kickoff\n\n" + $p)}' | .claude/hooks/log-prompt.sh`
-3. Commit: `Add problem statement`.
+3. Run `date '+%H:%M'` and note it as **T0**, the build clock start. Commit PROBLEM_STATEMENT.md **and PROMPTS.md**: `Add problem statement`.
 If the problem statement above is empty, stop and ask the user to paste it.
 
 ## Step 2: Understand the problem → write `PROBLEM.md`
@@ -36,7 +36,7 @@ Keep it under 300 words and avoid jargon. Judges skim.
 - **The "wow" feature (1):** the thing judges remember. If an AI-powered feature (Claude API) fits naturally, consider it, but only if it serves the user.
 - **Deliberately out of scope:** what we are cutting and why. This shows judgment.
 - **Stack:** follow CLAUDE.md defaults unless the problem demands otherwise, and say why.
-- **Build phases with time boxes:** finish by 5:40 PM at the latest, leaving the rest for judging fixes, PPT, README and push.
+- **Build phases with time boxes:** use clock times computed from T0. The core flow works by T0+50, feature freeze is at T0+70, and T0+70 to T0+90 goes to judge fixes, PPT, README and push.
 - **Demo data:** what realistic made-up data we will seed. No client data.
 - **Risks and cut order:** the top 3 risks with mitigations, and the order to drop features if we fall behind.
 - **Demo reachability:** if the demo needs a phone or a second device, plan how it reaches the app (LAN IP, not localhost).
