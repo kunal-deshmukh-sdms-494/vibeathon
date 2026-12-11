@@ -609,3 +609,27 @@ Yes go ahead commit and push everything
 ~~~~text
 Now Explain me everything how to use everything... Create a guide for me .... and also give me the script how explain our product and also give me the commands to restart the project .
 ~~~~
+
+## Prompt 33 (17:51)
+
+~~~~text
+And the booking page is linked to the our Main UI the restaurant page ???
+~~~~
+
+## Prompt 34 (17:52)
+
+~~~~text
+Now give me demo UPI id to get confirmed payment
+~~~~
+
+## Prompt 35 (17:55)
+
+~~~~text
+/pitch
+~~~~
+
+## Prompt 36 (17:56)
+
+~~~~text
+Check if everything is commited and pushed ??
+~~~~
