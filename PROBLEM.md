@@ -19,6 +19,8 @@
 | Walk-aways (bad wait quotes) | 5 parties × ₹2,000 × 8 weekend nights | ≈ ₹80,000 |
 | Bad table fit (2 guests at a 6-top) | Seat-fit 69% at peak | lost covers, longer waits |
 
+*Basis: the 12% no-show rate, ₹750 per guest and request counts are our planning assumptions for a mid-size Pune restaurant, not measured data. In a pilot, TableTurn's own counters (no-shows, covers, rescues) replace them after the first month.*
+
 ## Success (before → after), each proven by an in-app counter
 | Outcome | Before → After | Counter |
 |---|---|---|
