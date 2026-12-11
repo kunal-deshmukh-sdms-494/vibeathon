@@ -1,0 +1,102 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+import express from 'express';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+dotenv.config({ path: path.join(root, '.env'), quiet: true });
+
+const { db, resetToSeed, log } = await import('./store.js');
+const A = await import('./actions.js');
+const { runAgent, agentBusy } = await import('./agent/run.js');
+const { constants } = A;
+
+const app = express();
+app.use(express.json());
+
+function view() {
+  const s = db();
+  const quotes = A.waitQuotes();
+  const c = s.counters;
+  return {
+    restaurant: s.restaurant, clock: s.clock, clockLabel: A.hhmm(s.clock), autoMode: s.autoMode, agentBusy: agentBusy(),
+    aiMode: process.env.ANTHROPIC_API_KEY && process.env.AGENT_MODE !== 'rules' ? 'claude' : 'rules',
+    tables: s.tables.map((t) => {
+      const occ = A.occupantOf(t);
+      const next = s.bookings.filter((b) => ['booked', 'late'].includes(b.status) && (b.tableId === t.id || (b.extraTables || []).includes(t.id))).sort((a, b) => a.time - b.time)[0];
+      return { ...t, occupant: occ ? { id: occ.id, name: occ.name, party: occ.party, until: occ.endAt ? A.hhmm(occ.endAt) : null } : null,
+        next: next ? { id: next.id, name: next.name, party: next.party, time: A.hhmm(next.time), status: next.status, minutesLate: s.clock - next.time } : null };
+    }),
+    bookings: s.bookings.map((b) => ({ id: b.id, name: b.name, party: b.party, time: A.hhmm(b.time), tableId: b.tableId, extraTables: b.extraTables || [], source: b.source, status: b.status, tags: b.tags, notes: b.notes, lateRisk: b.lateRisk, minutesLate: b.status === 'late' ? s.clock - b.time : 0, msgs: Object.keys(b.msgs || {}), fromRequest: b.fromRequest || null })),
+    waitlist: s.waitlist.map((w) => ({ id: w.id, name: w.name, party: w.party, waited: (w.seatedAt ?? s.clock) - w.addedAt, quote: quotes[w.id] ?? null, status: w.status, tableId: w.tableId, notes: w.notes })),
+    requests: s.requests.map((r) => ({ id: r.id, channel: r.channel, name: r.from.name, text: r.text, status: r.status, bookingId: r.bookingId || null })),
+    outbox: s.outbox.slice(0, 40),
+    counters: { ...c, minutesSaved: c.autoHandled * constants.MINUTES_PER_TASK, seatFit: A.seatFit(), seatFitStart: 69,
+      requestsPct: c.requestsReceived ? Math.round((c.requestsHandled / c.requestsReceived) * 100) : null },
+    pendingApprovals: s.approvals.filter((a) => a.status === 'pending').length,
+  };
+}
+
+app.get('/api/state', (_req, res) => res.json(view()));
+app.get('/api/activity', (_req, res) => res.json(db().activity.slice(0, 80)));
+app.get('/api/approvals', (_req, res) => res.json(db().approvals.slice(0, 30)));
+
+app.post('/api/approvals/:id/:decision', (req, res) => {
+  const r = A.decideApproval(req.params.id, req.params.decision === 'approve');
+  if (!r.ok) return res.status(400).json(r);
+  res.json(r);
+  // approving changes the floor: let the agent re-check (e.g. quotes, freed tables)
+  runAgent({ type: 'approval', label: `Approval ${req.params.id}` }).catch(() => {});
+});
+
+// Simulate incoming events (demo control)
+app.post('/api/simulate', async (req, res) => {
+  const type = req.body?.type || 'request';
+  const s = db();
+  let label = '';
+  if (type === 'request') { const r = A.addRequest(); label = `New ${r.channel} request ${r.id}`; log({ kind: 'event', mode: 'system', tool: 'event', summary: `📩 ${label}: “${r.text}”`, reason: 'Incoming message' }); }
+  else if (type === 'walkin') { const w = A.addWalkin(); label = `Walk-in ${w.id} (${w.party} pax)`; log({ kind: 'event', mode: 'system', tool: 'event', summary: `🚶 ${label} joined the waitlist`, reason: 'Host added walk-in' }); }
+  else if (type === 'no_show') {
+    const k = s.bookings.find((b) => b.name === 'Kulkarni' && ['booked', 'late'].includes(b.status));
+    if (!k) return res.status(400).json({ error: 'Kulkarni booking already handled. Reset the demo to replay.' });
+    const mins = Math.max(0, k.time + constants.GRACE_MIN - s.clock);
+    if (mins) A.advanceClock(mins);
+    label = `No-show check: ${k.id} is ${s.clock - k.time} min late`;
+    log({ kind: 'event', mode: 'system', tool: 'event', summary: `⏰ Clock ${A.hhmm(s.clock)}: ${k.id} (party of ${k.party}, ${k.tableId}) still not here, ${s.clock - k.time} min late`, reason: 'Service clock' });
+  } else if (type === 'tick') { const ev = A.advanceClock(5); label = `Agent tick ${A.hhmm(s.clock)}`; for (const e of ev) if (e.type === 'table_cleared') log({ kind: 'event', mode: 'system', tool: 'event', summary: `🧹 ${e.id} cleared (guests left)`, reason: 'Service clock' }); }
+  else return res.status(400).json({ error: 'unknown type' });
+  res.json({ ok: true, label });
+  runAgent({ type, label }).catch((e) => console.error('agent error', e.message));
+});
+
+// Host taps a seated table: guests left -> table cleared -> agent seats the waitlist
+app.post('/api/tables/:id/clear', (req, res) => {
+  const t = A.clearTable(req.params.id);
+  if (!t) return res.status(400).json({ error: 'Table is not seated' });
+  log({ kind: 'event', mode: 'human', tool: 'event', summary: `🧹 Host cleared ${t.id} (${t.seats} seats)`, reason: 'Host tap' });
+  res.json({ ok: true });
+  runAgent({ type: 'table_cleared', label: `${t.id} cleared` }).catch(() => {});
+});
+
+app.post('/api/agent/run', (_req, res) => { res.json({ ok: true }); runAgent({ type: 'manual', label: 'Manual run' }).catch(() => {}); });
+
+let tick = null;
+function setAuto(on) {
+  db().autoMode = on;
+  clearInterval(tick);
+  if (on) tick = setInterval(() => {
+    if (agentBusy()) return; // never overlap runs
+    const ev = A.advanceClock(5);
+    for (const e of ev) if (e.type === 'table_cleared') log({ kind: 'event', mode: 'system', tool: 'event', summary: `🧹 ${e.id} cleared (guests left)`, reason: 'Service clock' });
+    runAgent({ type: 'tick', label: `Agent tick ${A.hhmm(db().clock)}` }).catch(() => {});
+  }, 20000);
+}
+app.post('/api/auto-mode', (req, res) => { setAuto(!!req.body?.on); log({ kind: 'event', mode: 'human', tool: 'auto_mode', summary: `Auto mode ${req.body?.on ? 'ON: agent ticks every 20 s (+5 service min)' : 'OFF'}`, reason: 'Host toggle' }); res.json({ autoMode: db().autoMode }); });
+app.post('/api/reset', (_req, res) => { setAuto(false); resetToSeed(); log({ kind: 'event', mode: 'human', tool: 'reset', summary: 'Demo reset: Saturday 19:30, Saffron Table', reason: 'Host' }); res.json({ ok: true }); });
+
+// Serve the built client if present
+app.use(express.static(path.join(root, 'client', 'dist')));
+
+if (db().autoMode) setAuto(true);
+const PORT = Number(process.env.PORT) || 4000;
+app.listen(PORT, '0.0.0.0', () => console.log(`TableTurn API on http://0.0.0.0:${PORT} (agent: ${process.env.ANTHROPIC_API_KEY ? 'claude-opus-5-5' : 'rules fallback'})`));
