@@ -51,7 +51,7 @@ Keep it under 300 words and avoid jargon. Judges skim.
 Keep DECISIONS.md under 600 words. Use tables and bullets, not prose.
 
 ## Step 4: Checkpoint
-Commit both docs (`Add problem analysis and approach`). Then launch the `rubric-judge` agent **in the background** to review PROBLEM.md and DECISIONS.md for the Problem understanding and Thinking and approach areas only. Do not wait for it. When it reports back, apply only the fixes that take under 2 minutes, commit, and tell the user in 2-3 lines.
+Commit both docs (`Add problem analysis and approach`). Then launch the `rubric-judge` agent **in the background** to review PROBLEM.md and DECISIONS.md for the Problem understanding and Thinking and approach areas only. Do not wait for it. When it reports back, apply only the fixes that take under 2 minutes, staying within the word limits (trim elsewhere if needed), commit, and tell the user in 2-3 lines.
 
 ## Step 5: Reply to the user (short, scannable)
 1. **The problem in one line**, and who it is for.
