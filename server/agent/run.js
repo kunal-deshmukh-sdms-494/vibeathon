@@ -64,8 +64,9 @@ async function runOnce(triggers) {
   log({ kind: 'perceive', mode: 'system', tool: 'perceive', summary: `${label} at ${hhmm(s.clock)}: ${describe(p)}`, reason: 'Code pre-selected items needing attention (cadence limits applied)' });
 
   const c = getClient();
-  if (!c || process.env.AGENT_MODE === 'rules') {
-    runRules(triggers, c ? 'Rules mode' : 'Fallback (no API key)');
+  if (!c || process.env.AGENT_MODE === 'rules' || s.aiOff) {
+    if (s.aiOff) log({ kind: 'fallback', mode: 'fallback', tool: 'fallback', summary: 'AI is switched off (outage drill): rules engine is handling this', reason: 'Demo never breaks: same actions, no LLM' });
+    runRules(triggers, !c ? 'Fallback (no API key)' : s.aiOff ? 'Fallback' : 'Rules mode');
     return finish('fallback');
   }
   const controller = new AbortController();

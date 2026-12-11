@@ -20,7 +20,7 @@ function view() {
   const c = s.counters;
   return {
     restaurant: s.restaurant, clock: s.clock, clockLabel: A.hhmm(s.clock), autoMode: s.autoMode, agentBusy: agentBusy(),
-    aiMode: process.env.ANTHROPIC_API_KEY && process.env.AGENT_MODE !== 'rules' ? 'claude' : 'rules',
+    aiMode: process.env.ANTHROPIC_API_KEY && process.env.AGENT_MODE !== 'rules' && !s.aiOff ? 'claude' : 'rules', aiOff: !!s.aiOff,
     tables: s.tables.map((t) => {
       const occ = A.occupantOf(t);
       const next = s.bookings.filter((b) => ['booked', 'late'].includes(b.status) && (b.tableId === t.id || (b.extraTables || []).includes(t.id))).sort((a, b) => a.time - b.time)[0];
@@ -102,6 +102,7 @@ function setAuto(on) {
   }, 20000);
 }
 app.post('/api/auto-mode', (req, res) => { setAuto(!!req.body?.on); log({ kind: 'event', mode: 'human', tool: 'auto_mode', summary: `Auto mode ${req.body?.on ? 'ON: agent ticks every 20 s (+5 service min)' : 'OFF'}`, reason: 'Host toggle' }); res.json({ autoMode: db().autoMode }); });
+app.post('/api/ai-off', (req, res) => { db().aiOff = !!req.body?.off; log({ kind: 'event', mode: 'human', tool: 'ai_off', summary: req.body?.off ? 'Outage drill: Claude switched off. The rules engine takes over.' : 'Claude switched back on', reason: 'Host toggle' }); res.json({ aiOff: db().aiOff }); });
 app.post('/api/reset', (_req, res) => { setAuto(false); resetToSeed(); log({ kind: 'event', mode: 'human', tool: 'reset', summary: 'Demo reset: Saturday 19:30, Saffron Table', reason: 'Host' }); res.json({ ok: true }); });
 
 // Serve the built client if present

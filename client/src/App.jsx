@@ -105,8 +105,10 @@ function Header({ state, busy, run, post }) {
         </div>
         <div className="flex items-center gap-2 text-sm">
           <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${state.aiMode === 'claude' ? 'bg-white/10' : 'bg-chili'}`}>
-            <Bot size={15} /> {state.aiMode === 'claude' ? 'Agent: Claude Opus 5.5' : 'Agent: rules fallback'}
+            <Bot size={15} /> {state.aiMode === 'claude' ? 'Agent: Claude Opus 5.5' : 'Agent: rules fallback (Claude off)'}
           </span>
+          <button onClick={() => run('aioff', () => post('/ai-off', { off: !state.aiOff }), state.aiOff ? 'Claude is back on.' : 'Claude switched off. Simulate an event: the rules engine keeps the floor running.')}
+            className="text-xs underline underline-offset-2 text-white/70 hover:text-white">{state.aiOff ? 'Turn Claude back on' : 'Outage drill: switch Claude off'}</button>
           {state.agentBusy && <span className="inline-flex items-center gap-1.5 text-saffron"><Loader2 size={15} className="animate-spin" /> working…</span>}
         </div>
         <div className="ml-auto flex items-center gap-4">
