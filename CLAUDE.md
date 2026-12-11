@@ -17,6 +17,7 @@ Ties go to Thinking and approach, then Working solution.
 3. **Build in phases** (the `agentic-builder` build order): a working app at the end of every phase. Store and domain screen → actions, approvals, feed and simulate (rules) → Claude agent → auto-mode, counters, polish. Run `/checkpoint` after each phase.
 4. **PPT:** `/pitch` builds the business deck (non-technical), a 2-minute speaking script, and judge Q&A. Start it in parallel once the core flow works.
 5. **Finish (last 10 min):** `/finish` (README, prompt notes, final judge, push), then `/demo` just before presenting.
+6. **Helpers any time:** `/status` (time left and the next step), `/fix <symptom>` (diagnose and fix, no new features), `/polish` (10-min UI pass), `/explain [part]` (plain-English walkthrough and quiz so the user can answer judges).
 
 ## Live judging
 - A Stop hook (`.claude/hooks/quality-gate.sh`) builds the app every time Claude finishes a turn. If it reports QUALITY GATE errors, fix them before anything else.
