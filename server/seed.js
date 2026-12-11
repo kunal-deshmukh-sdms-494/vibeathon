@@ -17,6 +17,18 @@ const tables = [
   ...[17, 18, 19, 20].map((n) => ({ id: `T${n}`, seats: 6, zone: 'Main hall' })),
 ];
 
+// Which tables staff can push together, from the demo floor plan. Explicit pairs only:
+// never assume two tables join because their IDs are consecutive or they share a zone
+// (a pillar sits between T2 and T3, and a service station between T18 and T19).
+export const JOINABLE = [
+  ['T1', 'T2'], ['T3', 'T4'],                 // window 2-tops, in pairs
+  ['T5', 'T6'], ['T6', 'T7'], ['T7', 'T8'],   // main hall 4-top row
+  ['T8', 'T17'],                              // end of that row meets the first 6-top
+  ['T17', 'T18'], ['T19', 'T20'],             // main hall 6-tops, in pairs
+  ['T9', 'T10'], ['T11', 'T12'],              // courtyard 4-tops, in pairs
+  ['T13', 'T14'], ['T15', 'T16'],             // courtyard 2-tops, in pairs
+];
+
 let bid = 100;
 const b = (name, party, time, tableId, source, extra = {}) => ({
   id: `B${++bid}`, name, phone: `98${String(20000000 + bid * 7919).slice(0, 8)}`, party, time: T(time), tableId, source,
@@ -55,7 +67,7 @@ function buildBookings() {
     b('Sharma', 3, '21:15', 'T11', 'Phone'),
     b('Chopra', 2, '21:30', 'T3', 'Web', { tags: ['window'] }),
     b("D'Souza", 4, '21:30', 'T6', 'WhatsApp'),
-    b('Banerjee', 6, '21:45', 'T18', 'Phone', { tags: ['birthday'] }),
+    b('Banerjee', 6, '21:45', 'T20', 'Phone', { tags: ['birthday'] }),
     b('Malhotra', 2, '22:00', 'T15', 'Zomato'),
     b('Reddy', 4, '22:00', 'T12', 'Web'),
     b('Saxena', 2, '22:15', 'T16', 'WhatsApp'),

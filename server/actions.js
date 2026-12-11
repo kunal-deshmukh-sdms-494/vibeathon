@@ -1,7 +1,7 @@
 // Domain actions: the real state changes. The agent tools, the rules fallback and the
 // approval buttons all call these same functions.
 import { db, save, log } from './store.js';
-import { TURN_MIN, GRACE_MIN, RUPEES_PER_COVER, MINUTES_PER_TASK, scriptedRequests, scriptedWalkins } from './seed.js';
+import { TURN_MIN, GRACE_MIN, RUPEES_PER_COVER, MINUTES_PER_TASK, scriptedRequests, scriptedWalkins, JOINABLE } from './seed.js';
 
 export const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 export const toMin = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); };
@@ -134,22 +134,93 @@ export function createBooking({ requestId, partySize, time, tableId, tags = [], 
   return { ok: true, bookingId: id, summary: `Booked ${id}: ${partySize} at ${time}, table ${tableId}` };
 }
 
+// ---------- joined tables for parties over 6 (one helper for Claude's tools, the rules fallback and approval) ----------
+const JOIN = new Map();
+for (const [a, b] of JOINABLE) for (const [x, y] of [[a, b], [b, a]]) { if (!JOIN.has(x)) JOIN.set(x, new Set()); JOIN.get(x).add(y); }
+const byTable = (a, b) => Number(a.slice(1)) - Number(b.slice(1));
+export const joinsOf = (id) => [...(JOIN.get(id) || [])].sort(byTable);
+// every table in the set must be reachable through joinable neighbours inside the set
+const joinedUp = (ids) => {
+  const seen = new Set([ids[0]]); const queue = [ids[0]];
+  while (queue.length) for (const n of JOIN.get(queue.pop()) || []) if (ids.includes(n) && !seen.has(n)) { seen.add(n); queue.push(n); }
+  return seen.size === ids.length;
+};
+const comboInfo = (ids, party) => {
+  const seatsEach = ids.map((id) => table(id).seats);
+  const totalSeats = seatsEach.reduce((a, n) => a + n, 0);
+  return { tableIds: ids, seatsEach, totalSeats, extraSeats: totalSeats - party, zone: [...new Set(ids.map((id) => table(id).zone))].join(' + ') };
+};
+
+// Valid combinations at a time: two tables when any pair fits, three only when no pair does.
+// Each table must be free for the full turn (tableFreeAt). Ranked by fewest spare seats, then table order.
+export function findTableCombos(party, time, limit = 3) {
+  const start = typeof time === 'number' ? time : toMin(time);
+  const free = db().tables.filter((t) => tableFreeAt(t.id, start).ok).map((t) => t.id).sort(byTable);
+  const fits = (ids) => ids.reduce((a, id) => a + table(id).seats, 0) >= party && joinedUp(ids);
+  let out = [];
+  for (let i = 0; i < free.length; i++) for (let j = i + 1; j < free.length; j++) if (fits([free[i], free[j]])) out.push(comboInfo([free[i], free[j]], party));
+  if (!out.length) for (let i = 0; i < free.length; i++) for (let j = i + 1; j < free.length; j++) for (let k = j + 1; k < free.length; k++) {
+    const ids = [free[i], free[j], free[k]]; if (fits(ids)) out.push(comboInfo(ids, party));
+  }
+  const order = (x, y) => { for (let i = 0; i < Math.min(x.length, y.length); i++) { const d = byTable(x[i], y[i]); if (d) return d; } return x.length - y.length; };
+  return out.sort((x, y) => x.extraSeats - y.extraSeats || order(x.tableIds, y.tableIds)).slice(0, limit);
+}
+
+// Nearest later 15-minute slot (up to 90 min) with a valid combination
+export function nextComboSlot(party, time) {
+  const start = typeof time === 'number' ? time : toMin(time);
+  for (let t = start + 15; t <= start + TURN_MIN; t += 15) { const c = findTableCombos(party, t, 1)[0]; if (c) return { time: hhmm(t), combo: c }; }
+  return null;
+}
+
+// Re-check a proposed combination (used when queueing and again when the host approves)
+export function checkCombo({ partySize, time, tableIds }) {
+  const ids = [...new Set(tableIds || [])];
+  const err = (error) => ({ ok: false, error });
+  if (!(partySize > 6)) return err('Parties of 6 or fewer go on one table with create_booking');
+  if (ids.length !== (tableIds || []).length || ids.length < 2 || ids.length > 3) return err('Join 2 different tables (3 only when no pair fits)');
+  const missing = ids.find((id) => !table(id)); if (missing) return err(`There is no table ${missing}`);
+  const seats = ids.reduce((a, id) => a + table(id).seats, 0);
+  if (seats < partySize) return err(`${ids.join(' + ')} seat ${seats}, but the party is ${partySize}`);
+  if (!joinedUp(ids)) return err(`${ids.join(' + ')} cannot be joined on this floor plan (${ids.map((id) => `${id} joins ${joinsOf(id).join('/') || 'nothing'}`).join('; ')})`);
+  const start = toMin(time);
+  for (const id of ids) { const f = tableFreeAt(id, start); if (!f.ok) return err(`${id} is not free for the 90-minute turn from ${time}: ${f.why}`); }
+  if (ids.length === 3 && findTableCombos(partySize, start, 1)[0]?.tableIds.length === 2) return err('A two-table combination fits, so three tables are not needed');
+  return { ok: true, ...comboInfo(ids.sort(byTable), partySize) };
+}
+
+// Host-facing proposal text and reason, shared by Claude's tool and the rules fallback
+export const comboSummary = ({ partySize, time, requestId, tags = [] }, c) =>
+  `Join ${c.tableIds.join(' + ')}: ${c.seatsEach.join(' + ')} seats for ${partySize} guests at ${time} (${requestId}${tags.length ? `; ${tags.join(', ')}` : ''})`;
+export const comboReason = (why, { time }, c) =>
+  `${why}. Checked: joinable on the floor plan, all free ${time}-${hhmm(toMin(time) + TURN_MIN)}, ${c.extraSeats} spare seat${c.extraSeats === 1 ? '' : 's'}`;
+
+// No valid combination tonight: hand the request to the host (never claim a booking)
+export function routeToHost(requestId, why, mode) {
+  const s = db(); const req = s.requests.find((r) => r.id === requestId);
+  if (!req || req.status !== 'new') return { ok: false, error: `Request ${requestId} is not new` };
+  req.status = 'needs_host'; s.counters.requestsHandled++; s.counters.escalated++;
+  log({ kind: 'queued', mode, tool: 'route_to_host', summary: `${requestId}: ${why}. Passed to the host to call the guest; nothing confirmed`, reason: 'No valid joined tables tonight' });
+  save();
+  return { ok: true };
+}
+
 export function combineTables({ requestId, partySize, time, tableIds, tags = [] }) {
   const s = db();
   const req = s.requests.find((r) => r.id === requestId);
   if (!req || !['new', 'pending_approval'].includes(req.status)) return { ok: false, error: `Request ${requestId} not open` };
   const start = toMin(time);
-  const seats = tableIds.reduce((a, id) => a + (table(id)?.seats || 0), 0);
-  if (seats < partySize) return { ok: false, error: `Tables seat ${seats}, party is ${partySize}` };
-  for (const id of tableIds) { const f = tableFreeAt(id, start); if (!f.ok) return { ok: false, error: `${id}: ${f.why}` }; }
+  const chk = checkCombo({ partySize, time, tableIds });
+  if (!chk.ok) return { ok: false, error: chk.error };
+  tableIds = chk.tableIds;
   const id = `B${100 + s.bookings.length + 1}`;
   s.bookings.push({ id, name: req.from.name, phone: req.from.phone, party: partySize, time: start, tableId: tableIds[0], extraTables: tableIds.slice(1),
-    source: req.channel, channel: req.channel, status: 'booked', tags, notes: `Combined ${tableIds.join('+')}`, lateRisk: false, arriveAt: start + 3,
+    source: req.channel, channel: req.channel, status: 'booked', tags, notes: `Joined ${tableIds.join(' + ')}`, lateRisk: false, arriveAt: start + 3,
     seatedAt: null, endAt: null, msgs: {}, handledAt: s.clock, fromRequest: requestId });
   req.status = 'booked'; req.bookingId = id;
   save();
   sendMessages([{ targetId: id, template: 'confirm' }], 'approval', { count: false });
-  return { ok: true, bookingId: id, summary: `Booked ${id}: ${partySize} at ${time} on ${tableIds.join('+')}` };
+  return { ok: true, bookingId: id, summary: `Booked ${id}: ${partySize} at ${time} across ${tableIds.join(' + ')}; confirmation sent` };
 }
 
 // ---------- seating ----------
@@ -215,6 +286,10 @@ export function decideApproval(id, approve) {
   }
   const result = APPROVAL_ACTIONS[a.tool](a.input);
   a.status = result.ok ? 'approved' : 'failed';
+  if (!result.ok && a.tool === 'combine_tables') {
+    const r = s.requests.find((x) => x.id === a.input.requestId); if (r && r.status === 'pending_approval') r.status = 'needs_host';
+    result.error = `${result.error}. Nothing was booked; the request is back with the host.`;
+  }
   if (result.ok) s.counters.approved++;
   log({ kind: result.ok ? 'approved' : 'error', mode: 'human', tool: a.tool, summary: result.ok ? `Host approved → ${result.summary}` : `Approve failed: ${result.error}`, reason: a.reason });
   save();

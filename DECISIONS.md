@@ -39,7 +39,7 @@
 | `send_guest_messages(messages[])` batch, 6 templates | auto, rate-limited |
 | `seat_waitlist_party(waitlistId, tableId)` | auto |
 | `release_no_show(bookingId, waitlistId)`: only past grace and 5 min after the running-late message | **approval** |
-| `combine_tables(requestId, tableIds[])` party > 6, validated when queued | **approval** |
+| `find_table_combinations` + `combine_tables(requestId, tableIds[])` party > 6: joinable pairs from the floor plan, free for the whole turn; checked when queued and again on approval | **approval** |
 
 **Human in the loop:** releasing a booked table and combining tables only. Approvals inbox: one-click Approve/Reject; Approve calls the same action, no LLM.
 

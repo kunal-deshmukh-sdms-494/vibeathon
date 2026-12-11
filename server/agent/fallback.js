@@ -1,7 +1,7 @@
 // Rule-based fallback: handles the same situations with the SAME action functions, no LLM.
 // The wow scenario (Kulkarni no-show -> seat Shah after approval) is pinned here so the demo never breaks.
 import { log, db } from '../store.js';
-import { suggestTables, createBooking, sendMessages, seatWaitlistParty, queueApproval, hhmm, toMin, tableFreeAt } from '../actions.js';
+import { suggestTables, createBooking, sendMessages, seatWaitlistParty, queueApproval, hhmm, toMin, findTableCombos, nextComboSlot, checkCombo, comboSummary, comboReason, routeToHost } from '../actions.js';
 import { perceive } from './perceive.js';
 
 export function parseRequest(req) {
@@ -14,14 +14,6 @@ export function parseRequest(req) {
   return { party: pm ? Number(pm[1]) : 2, time: hhmm(h * 60 + m), tags: [] };
 }
 
-function findCombo(party, start) {
-  const s = db();
-  const free = s.tables.filter((t) => tableFreeAt(t.id, start).ok).sort((a, b) => b.seats - a.seats);
-  for (const a of free) for (const b of free) {
-    if (a.id !== b.id && a.seats + b.seats >= party && a.seats + b.seats - party <= 2) return [a.id, b.id];
-  }
-  return null;
-}
 
 export function runRules(trigger, reasonPrefix = 'Rules') {
   const p = perceive();
@@ -34,8 +26,24 @@ export function runRules(trigger, reasonPrefix = 'Rules') {
     const parsed = parseRequest(req);
     log({ kind: 'perceive', mode, tool: 'parse_request', summary: `${req.id} (${req.channel}): party ${parsed.party} at ${parsed.time}${parsed.tags.length ? `, ${parsed.tags.join(', ')}` : ''}`, reason: R('parsed free text') });
     if (parsed.party > 6) {
-      const combo = findCombo(parsed.party, toMin(parsed.time));
-      if (combo) { queueApproval({ tool: 'combine_tables', key: `combine:${req.id}`, mode, input: { requestId: req.id, partySize: parsed.party, time: parsed.time, tableIds: combo, tags: parsed.tags }, summary: `Combine ${combo.join('+')} for party of ${parsed.party} at ${parsed.time} (${req.id})`, reason: R('party over 6 needs two tables joined') }); did.push('combine queued'); continue; }
+      // same flow as Claude: valid joined tables -> host approval; else nearest later slot; else the host
+      const input = { requestId: req.id, partySize: parsed.party, time: parsed.time, tags: parsed.tags };
+      const best = findTableCombos(parsed.party, parsed.time, 1)[0];
+      const chk = best && checkCombo({ ...input, tableIds: best.tableIds });
+      if (chk?.ok) {
+        queueApproval({ tool: 'combine_tables', key: `combine:${req.id}`, mode, input: { ...input, tableIds: chk.tableIds, seatsEach: chk.seatsEach, extraSeats: chk.extraSeats },
+          summary: comboSummary(input, chk), reason: comboReason(R(`party of ${parsed.party} is over the largest table (6)`), input, chk) });
+        did.push('combine queued'); continue;
+      }
+      const later = nextComboSlot(parsed.party, parsed.time);
+      if (later) {
+        sendMessages([{ targetId: req.id, template: 'alt_time', alt: later.time }], mode);
+        req.status = 'offered_alt'; db().counters.requestsHandled++;
+        log({ kind: 'act', mode, tool: 'send_guest_messages', summary: `${req.id}: no joinable tables for ${parsed.party} at ${parsed.time}; offered ${later.time} (${later.combo.tableIds.join(' + ')} free then)`, reason: R('nearest later slot with valid joined tables; nothing booked') });
+        did.push('alt offered'); continue;
+      }
+      routeToHost(req.id, `no joinable tables free for ${parsed.party} at ${parsed.time} or in the next 90 minutes`, mode);
+      did.push('to host'); continue;
     }
     const best = suggestTables(parsed.party, parsed.time)[0];
     if (best) {

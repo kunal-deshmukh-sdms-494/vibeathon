@@ -25,7 +25,7 @@ function view() {
       const occ = A.occupantOf(t);
       const next = s.bookings.filter((b) => ['booked', 'late'].includes(b.status) && (b.tableId === t.id || (b.extraTables || []).includes(t.id))).sort((a, b) => a.time - b.time)[0];
       const watch = t.status === 'seated' && t.watch ? { ...t.watch, stepLabel: A.STEP_LABEL[t.watch.step], elapsed: s.clock - t.watch.since, sinceLabel: A.hhmm(t.watch.since) } : null;
-      return { ...t, watch, occupant: occ ? { id: occ.id, name: occ.name, party: occ.party, until: occ.endAt ? A.hhmm(occ.endAt) : null } : null,
+      return { ...t, watch, joinsWith: A.joinsOf(t.id), occupant: occ ? { id: occ.id, name: occ.name, party: occ.party, until: occ.endAt ? A.hhmm(occ.endAt) : null } : null,
         next: next ? { id: next.id, name: next.name, party: next.party, time: A.hhmm(next.time), status: next.status, minutesLate: s.clock - next.time } : null };
     }),
     bookings: s.bookings.map((b) => ({ id: b.id, name: b.name, party: b.party, time: A.hhmm(b.time), tableId: b.tableId, extraTables: b.extraTables || [], source: b.source, status: b.status, tags: b.tags, notes: b.notes, lateRisk: b.lateRisk, minutesLate: b.status === 'late' ? s.clock - b.time : 0, msgs: Object.keys(b.msgs || {}), fromRequest: b.fromRequest || null })),

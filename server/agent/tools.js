@@ -3,7 +3,7 @@
 import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import { log, db } from '../store.js';
-import { suggestTables, createBooking, sendMessages, seatWaitlistParty, queueApproval, hhmm, tableFreeAt, toMin } from '../actions.js';
+import { suggestTables, createBooking, sendMessages, seatWaitlistParty, queueApproval, hhmm, findTableCombos, nextComboSlot, checkCombo, comboSummary, comboReason, routeToHost } from '../actions.js';
 import { perceive, snapshot } from './perceive.js';
 
 const reason = z.string().describe('One short line: why you are doing this');
@@ -13,7 +13,7 @@ const act = (tool, summary, why, kind = 'act') => log({ kind, mode: MODE, tool, 
 
 export const TOOL_RISK = {
   get_floor_state: 'auto', suggest_tables: 'auto', create_booking: 'auto', send_guest_messages: 'auto',
-  seat_waitlist_party: 'auto', release_no_show: 'approval', combine_tables: 'approval',
+  seat_waitlist_party: 'auto', release_no_show: 'approval', combine_tables: 'approval', find_table_combinations: 'auto',
 };
 
 export function buildTools() {
@@ -31,12 +31,12 @@ export function buildTools() {
       run: async ({ partySize, time, reason: why }) => {
         const list = suggestTables(partySize, time);
         act('suggest_tables', `Checked tables for ${partySize} at ${time}: ${list.length ? list.map((t) => `${t.tableId} (${t.seats})`).join(', ') : 'none free'}`, why, 'perceive');
-        return list.length ? JSON.stringify(list) : `No single table free for ${partySize} at ${time}. For parties over 6 try combine_tables; otherwise offer another time with send_guest_messages template alt_time.`;
+        return list.length ? JSON.stringify(list) : `No single table free for ${partySize} at ${time}. For parties over 6 call find_table_combinations instead; otherwise offer another time with send_guest_messages template alt_time.`;
       },
     }),
     betaZodTool({
       name: 'create_booking',
-      description: 'AUTO. Book a parsed free-text request (party of 6 or fewer) onto a table from suggest_tables. Then send a confirm message.',
+      description: 'AUTO. Book a parsed free-text request (party of 6 or fewer) onto a table from suggest_tables. Then send a confirm message. Never use it for parties over 6: call find_table_combinations.',
       inputSchema: z.object({ requestId: z.string(), partySize: z.number().int().min(1).max(6), time: HHMM, tableId: z.string(),
         tags: z.array(z.string()).describe('short guest needs, e.g. anniversary, wheelchair'), notes: z.string(), reason }),
       run: async (input) => {
@@ -92,16 +92,35 @@ export function buildTools() {
       },
     }),
     betaZodTool({
+      name: 'find_table_combinations',
+      description: 'AUTO. For a request over 6 guests: valid joined-table options at the requested time, from the floor plan (only tables staff can push together, each free for the full 90-minute turn), fewest spare seats first. If none fit then, it returns the nearest later 15-minute slot (up to 90 min) to offer with alt_time. If none fit at all, it hands the request to the host.',
+      inputSchema: z.object({ requestId: z.string(), partySize: z.number().int().min(7).max(20), time: HHMM, reason }),
+      run: async ({ requestId, partySize, time, reason: why }) => {
+        const options = findTableCombos(partySize, time);
+        if (options.length) {
+          act('find_table_combinations', `Joined-table options for ${partySize} at ${time}: ${options.map((c) => `${c.tableIds.join(' + ')} (${c.totalSeats} seats)`).join(', ')}`, why, 'perceive');
+          return JSON.stringify({ time, options, next: 'Propose options[0] with combine_tables (the host approves). Do not create_booking and do not send a confirm.' });
+        }
+        const later = nextComboSlot(partySize, time);
+        if (later) {
+          act('find_table_combinations', `No joinable tables for ${partySize} at ${time}; nearest valid slot ${later.time} (${later.combo.tableIds.join(' + ')})`, why, 'perceive');
+          return JSON.stringify({ time, options: [], nearestLaterSlot: later.time, next: `Offer ${later.time} with send_guest_messages template alt_time (alt "${later.time}"). Nothing is booked.` });
+        }
+        const r = routeToHost(requestId, `no joinable tables free for ${partySize} at ${time} or in the next 90 minutes`, MODE);
+        return r.ok ? 'No valid combination tonight. The request is now with the host; do not message the guest.' : `Error: ${r.error}`;
+      },
+    }),
+    betaZodTool({
       name: 'combine_tables',
-      description: 'NEEDS HUMAN APPROVAL. For a request over 6 guests: propose joining 2 tables (each free at that time). Queued to the host.',
-      inputSchema: z.object({ requestId: z.string(), partySize: z.number().int().min(7).max(20), time: HHMM, tableIds: z.array(z.string()).min(2).max(3), tags: z.array(z.string()), reason }),
+      description: 'NEEDS HUMAN APPROVAL. Propose an option returned by find_table_combinations for a request over 6 guests. The server re-checks it (joinable, big enough, free for the turn) and queues it to the host. The booking and the confirmation happen only after the host approves: never tell the guest it is confirmed.',
+      inputSchema: z.object({ requestId: z.string(), partySize: z.number().int().min(7).max(20), time: HHMM, tableIds: z.array(z.string()).min(2).max(3),
+        tags: z.array(z.string()).describe('important guest needs, e.g. birthday, wheelchair'), reason }),
       run: async (input) => {
-        const seats = input.tableIds.reduce((a, id) => a + (db().tables.find((t) => t.id === id)?.seats || 0), 0);
-        if (seats < input.partySize) return `Error: ${input.tableIds.join('+')} seat ${seats}, party is ${input.partySize}`;
-        for (const id of input.tableIds) { const f = tableFreeAt(id, toMin(input.time)); if (!f.ok) return `Error: ${id} ${f.why}`; }
+        const chk = checkCombo(input);
+        if (!chk.ok) { act('combine_tables', `Rejected proposal ${input.tableIds.join(' + ')}: ${chk.error}`, input.reason, 'error'); return `Error: ${chk.error}. Call find_table_combinations again.`; }
         const r = queueApproval({ tool: 'combine_tables', key: `combine:${input.requestId}`, mode: MODE,
-          input: { requestId: input.requestId, partySize: input.partySize, time: input.time, tableIds: input.tableIds, tags: input.tags },
-          summary: `Combine ${input.tableIds.join('+')} for party of ${input.partySize} at ${input.time} (${input.requestId}${input.tags.length ? `, ${input.tags.join(', ')}` : ''})`, reason: input.reason });
+          input: { requestId: input.requestId, partySize: input.partySize, time: input.time, tableIds: chk.tableIds, tags: input.tags, seatsEach: chk.seatsEach, extraSeats: chk.extraSeats },
+          summary: comboSummary(input, chk), reason: comboReason(input.reason, input, chk) });
         return r.message;
       },
     }),
