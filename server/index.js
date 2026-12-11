@@ -54,7 +54,7 @@ app.get('/api/approvals', (_req, res) => res.json(db().approvals.slice(0, 30).ma
 app.post('/api/approvals/:id/:decision', (req, res) => {
   const r = A.decideApproval(req.params.id, req.params.decision === 'approve');
   if (!r.ok) return res.status(400).json(r);
-  res.json(r);
+  res.json({ ...r, summary: named(r.summary) });
   // approving changes the floor: let the agent re-check (e.g. quotes, freed tables)
   runAgent({ type: 'approval', label: `Approval ${req.params.id}` }).catch(() => {});
 });
