@@ -23,7 +23,7 @@ Topic : Design a solution to improve restaurant table reservations and seating m
 continue
 ~~~~
 
-## Prompt 3 (16:31)
+## Prompt 3 (16:31): rubric-judge subagent report on the plan (auto-logged, not typed by the user)
 
 ~~~~text
 <agent-message from="ade202a70fd258d57">
@@ -83,7 +83,7 @@ Follow the agentic-builder skill's build order so the app works at the end of ev
 </pasted_content id="1943">
 ~~~~
 
-## Prompt 5 (16:45)
+## Prompt 5 (16:45): rubric-judge subagent report at checkpoint 1 (auto-logged, not typed by the user)
 
 ~~~~text
 <agent-message from="a07f814bc5a34fd98">

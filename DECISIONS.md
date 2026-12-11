@@ -19,38 +19,38 @@
 | No logins | Roles, audit per user | Single host station |
 
 ## Must-haves (end to end)
-1. **Floor map + bookings + waitlist** updating live (the domain screen).
-2. **Agent intake:** free-text request → parsed → best-fit table → confirmation in outbox.
-3. **Agent no-show rescue** with approval, feed and counters.
+1. **Live floor map, bookings, waitlist.**
+2. **Agent intake:** free text → best-fit table → confirmation.
+3. **Agent no-show rescue** with approval.
 
 ## Agent design
-**Goal:** keep every seat filled at peak. Manual → automatic: typing bookings, picking tables, confirmation/reminder messages, chasing late guests, matching freed tables to the waitlist, wait quotes (position × avg turn time, computed in `getWaitlist`).
+**Goal:** keep every seat filled at peak. Manual → automatic: typing bookings, picking tables, confirmation/reminder messages, chasing late guests, matching freed tables to the waitlist, wait quotes (when the k-th fitting table frees, `waitQuotes()`).
 
-**Why an LLM:** rules only flag late bookings and rank tables; Claude reads messy free text, chooses which waitlist party fits a freed table (wait time, size, notes like birthday) and writes the messages.
+**Why an LLM:** rules flag late bookings and rank tables; Claude reads messy free text, picks which waitlist party fits a freed table, and writes the messages.
 
-**Triggers:** new request (event), walk-in added (event), host marks table cleared (event), Auto-mode tick every 20 s that advances the simulated service clock 5 min (late guests, reminders).
+**Triggers:** new request (event, scripted or typed in), walk-in added (event), host marks table cleared (event), Auto-mode tick every 20 s that advances the simulated service clock 5 min (late guests, reminders).
 
 **Tools** (Zod, each with `reason`):
 | Tool | Risk |
 |---|---|
-| `getFloorState` / `findBookings` / `getWaitlist` (read) | auto |
-| `suggestTables(partySize, time)`: code ranks best-fit free tables | auto |
-| `createBooking(parsed, tableId)` party ≤ 6 | auto |
-| `sendGuestMessages(bookingIds[], template)` (batch: confirm, reminder, running-late, table-ready) | auto, rate-limited |
-| `seatWaitlistParty(waitlistId, tableId)` on a free table | auto |
-| `releaseNoShow(bookingId, waitlistId)` | **approval** (guest may be running late) |
-| `combineTables(bookingId, tableIds[])` party > 6 | **approval** |
+| `get_floor_state` (read, IDs only) | auto |
+| `suggest_tables(partySize, time)`: code ranks best-fit tables | auto |
+| `create_booking(requestId, …, tableId)` party ≤ 6 | auto |
+| `send_guest_messages(messages[])` batch, 6 templates | auto, rate-limited |
+| `seat_waitlist_party(waitlistId, tableId)` | auto |
+| `release_no_show(bookingId, waitlistId)`: only past grace and 5 min after the running-late message | **approval** |
+| `combine_tables(requestId, tableIds[])` party > 6, validated when queued | **approval** |
 
 **Human in the loop:** releasing a booked table and combining tables only. Approvals inbox: one-click Approve/Reject; Approve calls the same action, no LLM.
 
-**Visible:** Agent Activity Feed (saw → decided → did, with reason, `mode: claude|fallback`). Counters: **Auto-handled**, **Escalated**, **No-shows rescued x/y (₹ at ₹750/cover)**, **Host minutes saved (3 min/request, estimate)**, **Seat-fit %** (seated covers ÷ seats at occupied tables).
+**Visible:** Agent Activity Feed (saw → decided → did, with reason, `mode: claude|fallback`). Counters: **Auto-handled**, **Escalated**, **No-shows rescued x/y (₹ at ₹750/cover)**, **Host minutes saved (3 min per auto task: booking, seating or message batch; estimate)**, **Seat-fit %** (seated covers ÷ seats at occupied tables).
 
-**Guardrails:** tool allowlist, Zod inputs, `max_iterations` 8, 25 s timeout, run lock, rules fallback on any error. **Cadence:** max 1 reminder and 1 running-late message per booking; tick skips items handled in the last 10 service-minutes; event IDs make runs idempotent; ≤ 1 Claude run per tick (code pre-selects late bookings, model decides). **Data minimisation:** Claude gets IDs, party sizes, times, tags; names, phones and emails redacted from free text.
+**Guardrails:** allowlist, Zod inputs, `max_iterations` 8, 25 s timeout, run lock, rules fallback on error. **Cadence:** max 1 reminder and 1 running-late message per booking; tick skips items handled in the last 10 service-minutes; actions check state first and approvals are keyed (nothing done twice); mid-run triggers merge; ≤ 1 Claude run per tick (code pre-selects late bookings, model decides). **Data minimisation:** Claude gets IDs, party sizes, times, tags; names, phones and emails redacted from free text. The host's screen adds names back.
 
-**Vs CRUD/chatbot:** they wait to be asked; the agent acts at 19:45 unprompted.
+**Vs CRUD/chatbot:** they wait to be asked; the agent acts unprompted.
 
 ## The wow moment
-Simulate "Kulkarni ×4 (T7, 19:30) hasn't arrived" → tick at 19:45: agent sends a running-late message, finds waitlist Shah ×4 waiting 25 min, queues "Release T7 → seat Shah" → host taps Approve → table-ready message sent, **No-shows rescued +₹3,000**, Seat-fit rises.
+Kulkarni ×4 (T7, 19:30) hasn't arrived. 19:40: agent sends a running-late message. 19:45: queues "Release T7 → seat Shah ×4 (waiting 25 min)". Host taps Approve → table-ready sent, **No-shows rescued +₹3,000**, Seat-fit rises.
 
 ## Out of scope
 Deposits, real WhatsApp/aggregator APIs, multi-outlet, rostering, logins, billing.
@@ -68,7 +68,7 @@ CLAUDE.md defaults, `agentic-builder` layout.
 | 17:39-17:59 | Judge fixes, PPT, README, push |
 
 ## Demo data (made up)
-"Saffron Table", Koregaon Park, Pune. 20 tables (8×2, 8×4, 4×6 = 72 seats); 30 Saturday bookings 19:00-22:30; 4 waitlist walk-ins (incl. Shah ×4); 4 late-risk bookings 19:30-20:00 (12% of 30, incl. Kulkarni ×4 at T7); 3 scripted free-text requests (incl. a party of 8 birthday); 3 mis-fit seatings so Seat-fit starts at 68%. Counters start at 0.
+"Saffron Table", Koregaon Park, Pune. 20 tables (8×2, 8×4, 4×6 = 72 seats); 30 Saturday bookings 19:00-22:30; 4 waitlist walk-ins (incl. Shah ×4); 4 late-risk bookings 19:30-20:00 (12% of 30, incl. Kulkarni ×4 at T7); 3 scripted free-text requests (incl. a party of 8 birthday); 3 mis-fit seatings so Seat-fit starts at 69%. Counters start at 0.
 
 ## Risks and cut order
 | Risk | Mitigation |
@@ -81,7 +81,8 @@ CLAUDE.md defaults, `agentic-builder` layout.
 ## Decision log
 - 16:29 T0, problem recorded.
 - 16:31 Plan written: option D, no-show rescue as the wow.
-- 16:31 Judge 17/20; fixes: Seat-fit defined, LLM role, cut order, redaction, trims.
-- 16:33 User approved the plan; build started.
+- 16:31 Judge 17/20; fixed Seat-fit, LLM role, cut order, redaction.
+- 16:33 Plan approved; build started.
 - 16:42 Core flow live on Claude (T0+13). Tailwind components, no shadcn (faster).
 - 16:44 Outage drill: host switches Claude off live; rules keep running.
+- 16:46 Judge 36/50; fixed Reject, nudge-then-release timing, combine validation, task counter; added a type-your-own request box.
