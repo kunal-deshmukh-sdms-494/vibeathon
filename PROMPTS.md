@@ -603,3 +603,9 @@ Create one booking page same as the UI and keep it user friendly and make it und
 ~~~~text
 Yes go ahead commit and push everything
 ~~~~
+
+## Prompt 32 (17:48)
+
+~~~~text
+Now Explain me everything how to use everything... Create a guide for me .... and also give me the script how explain our product and also give me the commands to restart the project .
+~~~~
