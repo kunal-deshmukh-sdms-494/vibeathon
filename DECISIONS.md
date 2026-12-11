@@ -56,7 +56,7 @@ Simulate "Kulkarni ×4 (T7, 19:30) hasn't arrived" → tick at 19:45: agent send
 Deposits, real WhatsApp/aggregator APIs, multi-outlet, rostering, logins, billing: none fix the peak-hour leak.
 
 ## Stack
-CLAUDE.md defaults + `agentic-builder` layout; floor map as a CSS grid.
+CLAUDE.md defaults, `agentic-builder` layout.
 
 ## Phases (T0 = 16:29)
 | Time | Phase (working app at end) |
@@ -75,7 +75,6 @@ CLAUDE.md defaults + `agentic-builder` layout; floor map as a CSS grid.
 |---|---|
 | Wow event mis-handled live | No-show scenario pinned in rules fallback; seeded, deterministic |
 | API slow/down | 25 s timeout → fallback, logged |
-| Floor UI eats time | Simple grid of table cards |
 
 **Cut order:** message tone variants → seat-fit chart → `combineTables` (party of 8 then goes to Approvals as "host to arrange"). Never cut: floor map, simulate, releaseNoShow, wait quotes, approvals, feed, counters. **If the core isn't done by 17:19, drop `combineTables` and the seat-fit chart.**
 
@@ -83,3 +82,6 @@ CLAUDE.md defaults + `agentic-builder` layout; floor map as a CSS grid.
 - 16:29 T0, problem recorded.
 - 16:31 Plan written: option D, no-show rescue as the wow.
 - 16:31 Judge 17/20; fixes: Seat-fit defined, LLM role, cut order, redaction, trims.
+- 16:33 User approved the plan; build started.
+- 16:42 Core flow live on Claude (T0+13). Hand-built Tailwind components instead of shadcn (faster, same look).
+- 16:44 Added outage drill: host switches Claude off live; rules fallback keeps running.
