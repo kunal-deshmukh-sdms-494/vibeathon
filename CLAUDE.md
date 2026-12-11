@@ -1,0 +1,28 @@
+# Vibe-a-thon project rules
+
+A solo, 90-minute build. Same problem for everyone. Judged out of 50:
+Problem understanding 8, **Thinking and approach 12**, Use of AI tools 8, **Working solution 12**, Creativity and usability 6, Presentation 4.
+Ties go to Thinking and approach, then Working solution.
+
+## Hard rules
+- Never use a Fable model, for the main session or for subagents. Opus, Sonnet and Haiku only.
+- No client data or company code. Use realistic but made-up demo data.
+- Work on the `kunal-deshmukh` branch. Commit after every working feature with a clear message. Never force-push.
+
+## Workflow
+0. When the problem statement arrives: switch prompt logging on (`touch .claude/logging-on`) and log the statement as Prompt 1 by piping `{"prompt": ...}` into `.claude/hooks/log-prompt.sh`.
+1. **Understand (10 min):** write `PROBLEM.md`: the problem in plain words, who is affected, the pain and its cost, what success looks like, and assumptions.
+2. **Approach (5 min):** write `DECISIONS.md`: 2-3 options with trade-offs, the chosen one and why, and what is deliberately out of scope. Wait for the user to approve.
+3. **Build in phases:** a working app at the end of every phase. Core flow first, then the standout feature, then polish (empty, loading and error states, mobile layout).
+4. **PPT in parallel:** business-oriented, not technical. Problem, who suffers, impact, solution, benefits, demo flow, future scope.
+5. **Finish (last 10 min):** complete the README, do a final judge pass, and push.
+
+## Live judging
+- A Stop hook (`.claude/hooks/quality-gate.sh`) builds the app every time Claude finishes a turn. If it reports QUALITY GATE errors, fix them before anything else.
+- Run the `rubric-judge` agent **in the background** at each checkpoint: after the plan, after the core build, and before the final push. Keep building while it runs, then fix its top gaps in order of marks gained per minute.
+
+## Stack defaults
+Vite + React + Tailwind + shadcn/ui (use the shadcn MCP), lucide-react icons, and recharts for charts. Add an Express backend only if needed. No database unless the problem demands one: use JSON files or localStorage. Check library APIs with the Context7 MCP when unsure.
+
+## README must contain
+The problem, the solution, key features, how to run it (copy-paste commands), the demo walkthrough, the approach and decisions, and how AI was used (Claude Code, MCPs, agents, hooks, prompt log).
