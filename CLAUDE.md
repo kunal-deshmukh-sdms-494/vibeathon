@@ -5,7 +5,8 @@ Problem understanding 8, **Thinking and approach 12**, Use of AI tools 8, **Work
 Ties go to Thinking and approach, then Working solution.
 
 ## Hard rules
-- Never use a Fable model, for the main session or for subagents. Opus, Sonnet and Haiku only.
+- Never use a Fable model, for the main session, for subagents, or in app code. The API key can reach Fable models, so pin app model IDs explicitly: `claude-haiku-5-5` for fast chat features, `claude-sonnet-5-5` for heavier reasoning.
+- The Anthropic API key is in the repo-root `.env` (gitignored). Use it only on the server, never in browser code, and never print or log it.
 - No client data or company code. Use realistic but made-up demo data.
 - Work on the `kunal-deshmukh` branch. Commit after every working feature with a clear message. Never force-push.
 
