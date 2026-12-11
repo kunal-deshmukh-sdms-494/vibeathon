@@ -26,15 +26,15 @@ Speak slowly. Each agent step in the live demo takes about 5 to 15 seconds, so k
 "A booking message comes in. The agent reads it, picks a table, books it and confirms. Every step shows in this feed, with the reason."
 
 [DEMO: click **New booking message** again. Point at the feed, then the **Bookings** tab.]
-"This one is Hinglish and needs wheelchair access. The agent puts them in the step-free main hall."
+"This one is Hinglish and needs wheelchair access. The agent puts them at table T8, in the step-free main hall."
 
 [DEMO: click **Kulkarni hasn't arrived**. Clock goes to 19:40.]
 "7:40. Kulkarni, four people on table 7, hasn't arrived. The agent sends a polite 'running late?' message."
 
-[DEMO: click **Kulkarni hasn't arrived** again. Clock goes to 19:45; the approval card appears.]
+[DEMO: click **Kulkarni hasn't arrived** again. Clock goes to 19:45; the **Needs your decision** card appears.]
 "7:45, past the grace period. Now it asks me: give table 7 to the Shah family, who've waited 25 minutes?"
 
-[DEMO: click **Approve**. Point at the counters.]
+[DEMO: click **Approve**. Point at the counters and the Seat-fit bar.]
 "One tap. Shah is seated, the table-ready message is sent. One no-show rescued, ₹3,000 recovered, and seat-fit is up from 69 to 73 percent."
 
 **Value and trust (1:35 to 1:50)** *(slide 7 or stay on the app)*
@@ -53,20 +53,20 @@ Speak slowly. Each agent step in the live demo takes about 5 to 15 seconds, so k
 
 ## Demo click path
 
-1. **Reset demo** (top right). The clock shows 19:30 and every counter is 0. Seat-fit shows 69%.
+1. **Reset demo** (top right). The clock shows 19:30; "Handled by the agent", "Waiting for you", "No-shows rescued" and "Host time saved" are all 0. The Seat-fit bar shows 69% at 19:30, with the 85% target marked.
 2. **New booking message**: the English request. Wait for the feed to show the booking and the confirmation.
-3. **New booking message** again: the Hinglish request, "4 log ke liye 8:45 pe table milega? wheelchair access chahiye". Point at the feed, then open the **Bookings** tab and show the step-free main hall table.
+3. **New booking message** again: the Hinglish request, "4 log ke liye 8:45 pe table milega? wheelchair access chahiye". Point at the feed, then open the **Bookings** tab: the guest is booked at T8 in the step-free main hall.
 4. **Kulkarni hasn't arrived**: the clock moves to 19:40 and the agent sends Kulkarni a "running late?" message.
-5. **Kulkarni hasn't arrived** again: the clock moves to 19:45 and the Approvals inbox shows "Release T7 → seat Shah (4, waiting 25 min)" with the reason.
-6. **Approve**: Shah is seated at T7 and the table-ready message is sent. Counters: No-shows rescued 1/1, ₹3,000 recovered, Seat-fit up to about 73%.
+5. **Kulkarni hasn't arrived** again: the clock moves to 19:45, T7 turns red ("Late 15m"), "Waiting for you" shows 1, and the **Needs your decision** panel shows "Release T7 (Kulkarni, 4, 15 min late) → seat Shah (4, waiting 25 min)" with the reason.
+6. **Approve**: Shah is seated at T7 and the table-ready message is sent. Counters: "No-shows rescued" 1/1 with ₹3,000 recovered, and the Seat-fit bar moves up to about 73%.
 7. *(Optional)* Type your own request in the box, for example "table for 3 at 10pm, one vegan", and click **Send**.
-8. *(Optional)* Click **Outage drill: switch Claude off**, then **Walk-in arrives**. The rules engine seats or quotes the walk-in, and the feed marks it as the fallback. Switch Claude back on.
+8. *(Optional)* Click **Outage drill** (top right) to switch Claude off, then **Walk-in arrives**. The rules engine seats or quotes the walk-in, and the feed marks it as the fallback. Click **Outage drill** again to switch Claude back on.
 
 ### If something goes wrong
 - **Anything looks off:** click **Reset demo**. It restores 19:30 with fresh data.
 - **The agent is slow or the API fails:** use the outage drill. The rules engine handles the same events, so the story still works.
 - **Waiting on a step:** each agent step takes about 5 to 15 seconds. Keep talking: explain what it is reading and why.
-- **No approval card after step 5:** check the clock reads 19:45. If not, click **Kulkarni hasn't arrived** once more.
+- **No "Needs your decision" card after step 5:** check the clock reads 19:45. If not, click **Kulkarni hasn't arrived** once more.
 - **Backup:** slide 6 has screenshots of the whole no-show rescue.
 
 ---
@@ -86,7 +86,7 @@ Claude Code wrote the problem analysis and the decision record before any code. 
 Messages would come and go through the WhatsApp Business API. Bookings would be imported from aggregators like District or EazyDiner, and table status would come from the POS, so "table cleared" is automatic. For many outlets, each restaurant gets its own floor and agent, with one owner dashboard, and the JSON file store moves to a proper database.
 
 **5. What was the hardest part, and how did you solve it?**
-Making the agent trustworthy. Plain code picks out what needs attention, like which bookings are past grace and which tables fit, and the AI decides what to do and writes the messages. Risky moves go to the approvals inbox. Messages are limited to one per guest per type. If the AI is slow or down, a rules engine takes over, so the floor and the demo never break.
+Making the agent trustworthy. Plain code picks out what needs attention, like which bookings are past grace and which tables fit, and the AI decides what to do and writes the messages. Risky moves go to the "Needs your decision" panel for the host. Messages are limited to one per guest per type. If the AI is slow or down, a rules engine takes over, so the floor and the demo never break.
 
 **6. What if the AI releases a table and the guest then shows up?**
 It can't release a table on its own. It waits for the 15-minute grace period and 5 more minutes after the "running late?" message, then asks the host, and if the host says no it never asks again. The real-world next step is to offer that late guest the next free table and put them at the top of the waitlist.
@@ -107,7 +107,7 @@ Create a 10-slide business pitch deck for "TableTurn", an AI host agent for rest
 2. The problem: Saturday 8 PM, one host juggles the phone, WhatsApp (half in Hinglish), a paper register and the door. Booked tables sit empty (no-shows, poor table fit) while walk-ins are told "15 minutes", wait 40, and leave.
 3. Why it matters (label as estimates): no-shows about ₹90,000/month; walk-aways about ₹80,000/month; manual booking handling about 90 host hours/month (₹27,000); seat-fit only 69% at peak. Total close to ₹2 lakh a month for one restaurant.
 4. Our solution: an AI host agent that runs the floor. Example: a guest writes "4 log ke liye 8:45 pe table milega? wheelchair access chahiye" and the agent books a table in the step-free hall and sends the confirmation. It also seats walk-ins when a table frees, sends reminders and honest wait times, and chases late guests.
-5. Meet the agent: before (host types bookings, guesses table fit and wait times, watches the door) vs after (agent does it). The human approves only two risky moves: giving a booked table away, and joining tables for a party over 6. A "no" is final. Live counters: auto-handled, sent for approval, no-shows rescued (₹), host time saved, seat-fit %.
+5. Meet the agent: before (host types bookings, guesses table fit and wait times, watches the door) vs after (agent does it). The human approves only two risky moves: giving a booked table away, and joining tables for a party over 6. A "no" is final. Live counters: handled by the agent, waiting for you, no-shows rescued (₹), host time saved, seat-fit (69% at 19:30, target 85%).
 6. The wow moment: 19:40 Kulkarni (party of 4, table 7) is late, so the agent sends "running late?". 19:45 the agent asks: release table 7 to the Shah family, waiting 25 minutes? The host taps Approve: Shah seated, 1/1 no-show rescued, ₹3,000 recovered, seat-fit 69% to 73%.
 7. Benefits: host gets about 3 hours a day back; guests get instant, honest answers in English or Hinglish; owner re-seats no-show tables, avoids ₹50-100 per guest aggregator fees and keeps guest data. Targets: no-show tables re-seated 0% to 60%; booking requests handled by the agent 0% to 80%; seat-fit 69% to 85%.
 8. Why this approach: compared aggregator apps (District/Dineout, EazyDiner, OpenTable, SevenRooms), a digital register and a WhatsApp chatbot; chose the AI host agent because no-shows are a timing problem no person can watch all night. Key decisions: start with the biggest leak, human approves anything risky, a rules engine keeps the floor running if the AI is off, the AI never sees guest names or phone numbers. Cut on purpose: deposits, real WhatsApp links, multi-outlet, staff rosters, logins, billing.

@@ -1,7 +1,7 @@
 // Builds presentation/TableTurn-Pitch.pptx (Stark Digital theme, 10 slides).
 // Run: NODE_PATH=/home/stark/ppt-tools/node_modules node presentation/build-pitch.cjs
-// Demo-slide images in presentation/assets/ are docs/screenshots 01-03 from commit 9d268ce
-// (02 there shows the approval card), cropped to x 318-1500, y 0-748 so they read on a projector.
+// Demo-slide images in presentation/assets/ are docs/screenshots 01-03 (new "service ledger" UI),
+// cropped to x 312-1468, y 0-732 (keeps the clock, counters, T7 tile and approval panel readable).
 const path = require("path");
 const PptxGenJS = require("pptxgenjs");
 
@@ -151,7 +151,7 @@ Together that's close to ₹2 lakh a month at one restaurant.`);
   s.addShape("downArrow", { x: 3.2, y: 4.4, w: 0.5, h: 0.4, fill: { color: C.orange }, line: none });
   s.addShape("roundRect", { x: 0.6, y: 4.9, w: 5.7, h: 1.45, fill: { color: C.black }, line: none, rectRadius: 0.12 });
   s.addText("AI HOST AGENT, A FEW SECONDS LATER", { x: 0.85, y: 5.0, w: 5.2, h: 0.3, fontFace: F, fontSize: 11, bold: true, color: C.orange, charSpacing: 1 });
-  s.addText("Booked a 4-seat table at 8:45 in the step-free main hall, for the wheelchair. Confirmation sent to the guest.", { x: 0.85, y: 5.32, w: 5.25, h: 0.95, fontFace: F, fontSize: 15, color: C.white, valign: "top", lineSpacingMultiple: 1.15 });
+  s.addText("Booked T8 at 8:45 in the step-free main hall, for the wheelchair. Confirmation sent to the guest.", { x: 0.85, y: 5.32, w: 5.25, h: 0.95, fontFace: F, fontSize: 15, color: C.white, valign: "top", lineSpacingMultiple: 1.15 });
   // what it does
   s.addText("WHAT IT DOES, ON ITS OWN", { x: 6.9, y: 1.8, w: 5.8, h: 0.35, fontFace: F, fontSize: 12, bold: true, color: C.orange, charSpacing: 2 });
   const rows = [
@@ -172,7 +172,7 @@ Together that's close to ₹2 lakh a month at one restaurant.`);
   });
   finish(s, `Our answer is TableTurn, an AI host agent that runs the floor.
 
-Guests keep messaging the way they always do. For example: "4 log ke liye 8:45 pe table milega? wheelchair access chahiye." The agent understands the Hinglish, picks a table in the step-free main hall, books it and sends the confirmation, in seconds and with no typing by the host.
+Guests keep messaging the way they always do. For example: "4 log ke liye 8:45 pe table milega? wheelchair access chahiye." The agent understands the Hinglish, picks table T8 in the step-free main hall, books it and sends the confirmation, in seconds and with no typing by the host.
 
 On its own, it also seats walk-ins when a table frees, sends reminders and honest wait times, and chases guests who are running late. When a booked guest is a no-show, it offers that table to the best-fitting walk-in, but only after the host says yes.`);
 }
@@ -215,7 +215,7 @@ On its own, it also seats walk-ins when a table frees, sends reminders and hones
   ], { x: cx + 0.25, y: 4.15, w: cw - 0.5, h: 1.4, fontFace: F, fontSize: 13, color: C.lightMid, valign: "top", lineSpacingMultiple: 1.2, paraSpaceAfter: 6 });
   // counters strip
   s.addText("IMPACT COUNTERS, LIVE ON SCREEN", { x: 0.6, y: 5.85, w: 8, h: 0.3, fontFace: F, fontSize: 11, bold: true, color: C.orange, charSpacing: 2 });
-  const ctr = ["Auto-handled by the agent", "Sent to you for approval", "No-shows rescued (₹)", "Host time saved", "Seat-fit %"];
+  const ctr = ["Handled by the agent", "Waiting for you", "No-shows rescued (₹)", "Host time saved", "Seat-fit"];
   const kw = (12.13 - 4 * 0.12) / 5;
   ctr.forEach((t, i) => {
     const x = 0.6 + i * (kw + 0.12);
@@ -230,7 +230,7 @@ Now the agent does all of that. It books from the message, picks the best-fit ta
 
 The host stays in control. Only two moves need a tap: giving a booked table away, and joining tables for a party of more than six. If the host says no, the agent never asks again.
 
-Everything it does shows in a live activity feed, and these five counters show the impact: tasks auto-handled, approvals, no-shows rescued in rupees, host time saved, and seat-fit.`);
+Everything it does shows in a live activity feed, and five counters show the impact: handled by the agent, waiting for you, no-shows rescued in rupees, host time saved, and seat-fit against the 85% target.`);
 }
 
 // ---------------------------------------------------------------- 6. Demo
@@ -239,10 +239,10 @@ Everything it does shows in a live activity feed, and these five counters show t
   header(s, "Demo: the wow moment", "A no-show table, re-seated in one tap", false);
   const shots = [
     ["01-floor-start.png", "19:30 · THE HOST STAND", "Floor map, live counters, approvals inbox and the agent’s activity feed."],
-    ["02-no-show-approval.png", "19:45 · THE AGENT ASKS", "Kulkarni (4, T7) is 15 min late. “Release T7, seat Shah (waiting 25 min)?”"],
-    ["03-rescued.png", "ONE TAP LATER", "Shah seated, table-ready message sent. No-shows rescued 1/1."],
+    ["02-no-show-approval.png", "19:45 · THE AGENT ASKS", "Kulkarni (4, T7) is 15 min late. “Needs your decision”: give T7 to Shah?"],
+    ["03-rescued.png", "ONE TAP LATER", "Shah seated at T7, table-ready message sent. No-shows rescued 1/1, ₹3,000."],
   ];
-  const iw = 3.9, ih = iw * 748 / 1182, gap = 0.215, y = 1.85;
+  const iw = 3.9, ih = iw * 732 / 1156, gap = 0.215, y = 1.85;
   shots.forEach(([f, t, d], i) => {
     const x = 0.6 + i * (iw + gap);
     s.addShape("rect", { x: x - 0.03, y: y - 0.03, w: iw + 0.06, h: ih + 0.06, fill: { color: C.white }, line: { color: "CCCCCC", width: 0.75 } });
@@ -266,7 +266,7 @@ Everything it does shows in a live activity feed, and these five counters show t
 
 At 19:30 the host stand shows the floor, the counters, the approvals inbox and the agent's activity feed.
 
-Kulkarni, a party of 4 booked at 7:30 on table T7, hasn't arrived. At 19:40 the agent sends a polite "running late?" message. At 19:45, past the 15-minute grace, the agent asks the host: release T7 and seat the Shah family, who have waited 25 minutes. It shows its reason.
+Kulkarni, a party of 4 booked at 7:30 on table T7, hasn't arrived. At 19:40 the agent sends a polite "running late?" message. At 19:45, past the 15-minute grace, a "Needs your decision" card asks the host: release T7 and seat the Shah family, who have waited 25 minutes. It shows its reason.
 
 The host taps Approve. Shah is seated, the table-ready message goes out, and the counters jump: one no-show rescued, ₹3,000 recovered, seat-fit up from 69 to 73 percent. One tap from the host.`);
 }
