@@ -5,7 +5,7 @@
   "type": "module",
   "main": "server/index.js",
   "scripts": {
-    "dev": "concurrently -n api,web -c yellow,cyan \"node --watch server/index.js\" \"npm --prefix client run dev\"",
+    "dev": "concurrently -n api,web -c yellow,cyan \"node server/index.js\" \"npm --prefix client run dev\"",
     "server": "node server/index.js",
     "seed": "node server/seed.js --reset",
     "setup": "npm install && npm --prefix client install"
