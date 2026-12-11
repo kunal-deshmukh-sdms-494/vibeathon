@@ -4,7 +4,7 @@ description: Vibe-a-thon finish. Final README, prompt log notes, last judge pass
 
 Finish the submission. Follow these steps in order and keep it under 10 minutes.
 
-1. **Final checks:** the build passes, `npm run dev` starts cleanly from a fresh terminal, `npm run seed` resets the data, no Fable model IDs (`grep -rn "fable" --include=*.js --include=*.jsx --include=*.json . | grep -v node_modules`), no API key in client code or committed files (`git grep -n "sk-ant-"` must be empty), and `.env` is not tracked.
+1. **Final checks:** the build passes, `npm run dev` starts cleanly from a fresh terminal, `npm run seed` resets the data, no Fable model IDs (`grep -rn "fable" --include=*.js --include=*.jsx --include=*.json . | grep -v node_modules`), no API key in client code or committed files (`git grep -nE "sk-ant-[a-z]+[0-9]*-" -- . ':!.claude'` must be empty), and `.env` is not tracked.
 2. **README.md** (judges read it in 2 minutes):
    - title and one-line value proposition, plus a screenshot,
    - **Problem** (from PROBLEM.md, 3-4 lines) and **Solution**,

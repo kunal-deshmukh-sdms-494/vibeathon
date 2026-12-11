@@ -41,7 +41,7 @@ Every solution is an **AI agent that does the work**. Humans only set goals and 
 - All Claude calls run in `server/agent/` (key from repo-root `.env` via dotenv). The browser never sees the key.
 
 ## Stack defaults
-Vite + React + Tailwind + shadcn/ui (use the shadcn MCP), lucide-react icons, and recharts for charts. An Express backend is always included, because it hosts the agent and keeps the API key server-side. Follow the `agentic-builder` skill for layout, routes and build order. No database unless the problem demands one: use JSON files or localStorage. Check library APIs with the Context7 MCP when unsure. Use the `frontend-design` skill for all UI work, aiming for a distinctive, polished look rather than generic AI styling.
+Vite + React + Tailwind + shadcn/ui (use the shadcn MCP), lucide-react icons, and recharts for charts. An Express backend is always included, because it hosts the agent and keeps the API key server-side. **Ports:** API on 4000 and Vite on 5173 (with `server.host: true` and an `/api` proxy). Never use 3000/3100, which are taken by other Docker containers on this machine. Never stop containers we didn't start. Follow the `agentic-builder` skill for layout, routes and build order. No database unless the problem demands one: use JSON files or localStorage. Check library APIs with the Context7 MCP when unsure. Use the `frontend-design` skill for all UI work, aiming for a distinctive, polished look rather than generic AI styling.
 
 ## Testing
 Before each checkpoint, use the Playwright MCP (system Google Chrome) to click through the main demo flow like a judge would. Fix any broken step, and save 3-4 clean screenshots to `docs/screenshots/` for the PPT and README.

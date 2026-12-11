@@ -11,7 +11,7 @@ This is a pattern guide, not pre-built code. Write everything fresh for the prob
 ```
 package.json            "dev": concurrently server + client; "seed": reset demo data
 server/
-  index.js              Express app, dotenv from ../.env, routes below, listen on 0.0.0.0
+  index.js              Express app, dotenv from ../.env, routes below, listen on 0.0.0.0:4000 (port 3000 is taken by another project's Docker container; Vite stays on 5173 and proxies /api to 4000)
   store.js              JSON-file store (data/db.json), load/save, resetToSeed()
   seed.js               realistic made-up demo data (Indian names, ₹, cities)
   agent/
