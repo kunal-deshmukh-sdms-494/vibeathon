@@ -3,7 +3,7 @@
 import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import { log, db } from '../store.js';
-import { suggestTables, createBooking, sendMessages, seatWaitlistParty, queueApproval, hhmm } from '../actions.js';
+import { suggestTables, createBooking, sendMessages, seatWaitlistParty, queueApproval, hhmm, tableFreeAt, toMin } from '../actions.js';
 import { perceive, snapshot } from './perceive.js';
 
 const reason = z.string().describe('One short line: why you are doing this');
@@ -28,8 +28,9 @@ export function buildTools() {
       name: 'suggest_tables',
       description: 'Rank tables free for one 90-minute turn from a given time, smallest fit first. Always call before booking.',
       inputSchema: z.object({ partySize: z.number().int().min(1).max(20), time: HHMM, reason }),
-      run: async ({ partySize, time }) => {
+      run: async ({ partySize, time, reason: why }) => {
         const list = suggestTables(partySize, time);
+        act('suggest_tables', `Checked tables for ${partySize} at ${time}: ${list.length ? list.map((t) => `${t.tableId} (${t.seats})`).join(', ') : 'none free'}`, why, 'perceive');
         return list.length ? JSON.stringify(list) : `No single table free for ${partySize} at ${time}. For parties over 6 try combine_tables; otherwise offer another time with send_guest_messages template alt_time.`;
       },
     }),
@@ -79,6 +80,8 @@ export function buildTools() {
         const bk = s.bookings.find((b) => b.id === bookingId);
         if (!bk || bk.status !== 'late') return `Error: ${bookingId} is not a late booking`;
         if (s.clock - bk.time < 15) return `Error: ${bookingId} is only ${s.clock - bk.time} min late; grace is 15 min. Send running_late instead.`;
+        if (bk.msgs?.running_late === undefined || s.clock - bk.msgs.running_late < 5) return `Error: give ${bookingId} 5 minutes to reply to a running_late message first.`;
+        if (bk.releaseRejected) return `Error: the host already rejected releasing ${bookingId}. Keep holding it.`;
         const w = waitlistId ? s.waitlist.find((x) => x.id === waitlistId && x.status === 'waiting') : null;
         if (waitlistId && !w) return `Error: ${waitlistId} is not waiting`;
         if (w && w.party > s.tables.find((t) => t.id === bk.tableId).seats) return `Error: ${waitlistId} does not fit ${bk.tableId}`;
@@ -93,6 +96,9 @@ export function buildTools() {
       description: 'NEEDS HUMAN APPROVAL. For a request over 6 guests: propose joining 2 tables (each free at that time). Queued to the host.',
       inputSchema: z.object({ requestId: z.string(), partySize: z.number().int().min(7).max(20), time: HHMM, tableIds: z.array(z.string()).min(2).max(3), tags: z.array(z.string()), reason }),
       run: async (input) => {
+        const seats = input.tableIds.reduce((a, id) => a + (db().tables.find((t) => t.id === id)?.seats || 0), 0);
+        if (seats < input.partySize) return `Error: ${input.tableIds.join('+')} seat ${seats}, party is ${input.partySize}`;
+        for (const id of input.tableIds) { const f = tableFreeAt(id, toMin(input.time)); if (!f.ok) return `Error: ${id} ${f.why}`; }
         const r = queueApproval({ tool: 'combine_tables', key: `combine:${input.requestId}`, mode: MODE,
           input: { requestId: input.requestId, partySize: input.partySize, time: input.time, tableIds: input.tableIds, tags: input.tags },
           summary: `Combine ${input.tableIds.join('+')} for party of ${input.partySize} at ${input.time} (${input.requestId}${input.tags.length ? `, ${input.tags.join(', ')}` : ''})`, reason: input.reason });

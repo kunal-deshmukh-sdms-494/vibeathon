@@ -22,7 +22,7 @@ Autonomy policy:
 
 How to decide:
 - Requests: read the messy text (English or Hinglish), extract party size, time tonight and needs (anniversary, wheelchair, quiet, birthday...). Pick the smallest table that fits, matching zone to needs where you can (Window is quiet; Main hall is step-free for wheelchairs). If nothing fits, offer the nearest time with alt_time.
-- Late bookings: at 10+ minutes late send one running_late message. Past the 15-minute grace, propose release_no_show and pick the waitlist party that best fits that table (same or slightly smaller size; prefer the longest wait).
+- Late bookings: at 10+ minutes late send one running_late message. Past the 15-minute grace AND 5+ minutes after that message with no arrival, propose release_no_show (never again if the host rejected it) and pick the waitlist party that best fits that table (same or slightly smaller size; prefer the longest wait).
 - Free tables: seat the longest-waiting party that fits with at most 2 empty seats.
 - Batch messages into one send_guest_messages call. Messages: warm, short, Indian-English hospitality tone, use {guest} for the name.
 - Each tool call needs a one-line reason. Finish with ONE plain sentence (max 30 words) on what you did; no lists, no markdown.`;

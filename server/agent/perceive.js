@@ -20,7 +20,7 @@ export function perceive() {
   const newRequests = s.requests.filter((r) => r.status === 'new');
   const late = s.bookings.filter((b) => b.status === 'late');
   const toNudge = late.filter((b) => s.clock - b.time >= NUDGE_MIN && !b.msgs?.running_late);
-  const noShows = late.filter((b) => s.clock - b.time >= GRACE_MIN && !pendingKeys.has(`release:${b.id}`) && !b.releaseRejected);
+  const noShows = late.filter((b) => s.clock - b.time >= GRACE_MIN && b.msgs?.running_late !== undefined && s.clock - b.msgs.running_late >= 5 && !pendingKeys.has(`release:${b.id}`) && !b.releaseRejected);
   const reminders = s.bookings.filter((b) => b.status === 'booked' && b.time - s.clock > 0 && b.time - s.clock <= 60 && !b.msgs?.reminder && !recent(b));
   const waitingList = s.waitlist.filter((w) => w.status === 'waiting').sort((a, b) => a.addedAt - b.addedAt);
   const freeNow = s.tables.filter((t) => t.status === 'free' && tableFreeAt(t.id, s.clock).ok);
@@ -39,7 +39,7 @@ export function snapshot(p) {
     seatFitPercent: seatFit(),
     rules: { graceMinutes: GRACE_MIN, nudgeAfterMinutes: NUDGE_MIN, turnMinutes: 90 },
     newRequests: p.newRequests.map((r) => ({ requestId: r.id, channel: r.channel, text: redact(r.text, r.from.name) })),
-    lateBookings: s.bookings.filter((b) => b.status === 'late').map((b) => ({ bookingId: b.id, party: b.party, bookedFor: hhmm(b.time), table: b.tableId, minutesLate: s.clock - b.time, runningLateMessageSent: !!b.msgs?.running_late, pastGrace: s.clock - b.time >= GRACE_MIN, history: b.notes || undefined })),
+    lateBookings: s.bookings.filter((b) => b.status === 'late').map((b) => ({ bookingId: b.id, party: b.party, bookedFor: hhmm(b.time), table: b.tableId, minutesLate: s.clock - b.time, runningLateMessageSent: !!b.msgs?.running_late, pastGrace: s.clock - b.time >= GRACE_MIN, minutesSinceRunningLateMessage: b.msgs?.running_late !== undefined ? s.clock - b.msgs.running_late : null, releaseRejectedByHost: !!b.releaseRejected, history: b.notes || undefined })),
     remindersDue: p.reminders.map((b) => ({ bookingId: b.id, party: b.party, time: hhmm(b.time) })),
     waitlist: p.waitingList.map((w) => ({ waitlistId: w.id, party: w.party, waitedMinutes: s.clock - w.addedAt, quoteMinutes: quotes[w.id], quoteMessageSent: !!w.msgs?.wait_update, notes: w.notes || undefined })),
     freeTablesNow: p.freeNow.map((t) => ({ table: t.id, seats: t.seats, zone: t.zone })),

@@ -89,7 +89,7 @@ export function runRules(trigger, reasonPrefix = 'Rules') {
     queueApproval({ tool: 'release_no_show', key: `release:${bk.id}`, mode,
       input: { bookingId: bk.id, waitlistId: w?.id || null },
       summary: w ? `Release ${bk.tableId} (${bk.id}, ${bk.party} pax, ${db().clock - bk.time} min late) → seat ${w.id} (${w.party} pax, waiting ${db().clock - w.addedAt} min)` : `Release ${bk.tableId} (${bk.id} no-show)`,
-      reason: R(`past ${15}-min grace, no reply to running-late message`) });
+      reason: R('past the 15-min grace and no reply 5 min after the running-late message') });
     did.push(`release ${bk.id}`);
   }
   return did;

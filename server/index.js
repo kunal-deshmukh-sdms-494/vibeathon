@@ -64,14 +64,16 @@ app.post('/api/simulate', async (req, res) => {
   const type = req.body?.type || 'request';
   const s = db();
   let label = '';
-  if (type === 'request') { const r = A.addRequest(); label = `New ${r.channel} request ${r.id}`; log({ kind: 'event', mode: 'system', tool: 'event', summary: `📩 ${label}: “${r.text}”`, reason: 'Incoming message' }); }
+  if (type === 'request') { const custom = String(req.body?.text || '').trim().slice(0, 400); const r = A.addRequest(custom ? { text: custom, name: String(req.body?.name || 'Guest').slice(0, 40) } : null); label = `New ${r.channel} request ${r.id}`; log({ kind: 'event', mode: 'system', tool: 'event', summary: `📩 ${label}: “${r.text}”`, reason: 'Incoming message' }); }
   else if (type === 'walkin') { const w = A.addWalkin(); label = `Walk-in ${w.id} (${w.party} pax)`; log({ kind: 'event', mode: 'system', tool: 'event', summary: `🚶 ${label} joined the waitlist`, reason: 'Host added walk-in' }); }
   else if (type === 'no_show') {
     const k = s.bookings.find((b) => b.name === 'Kulkarni' && ['booked', 'late'].includes(b.status));
     if (!k) return res.status(400).json({ error: 'Kulkarni booking already handled. Reset the demo to replay.' });
-    const mins = Math.max(0, k.time + constants.GRACE_MIN - s.clock);
+    // step 1: jump to +10 min (agent sends running-late); step 2: jump to +15 min / 5 min after it (agent proposes release)
+    const target = k.msgs?.running_late === undefined ? k.time + 10 : Math.max(k.time + constants.GRACE_MIN, k.msgs.running_late + 5);
+    const mins = Math.max(0, target - s.clock);
     if (mins) A.advanceClock(mins);
-    label = `No-show check: ${k.id} is ${s.clock - k.time} min late`;
+    label = `Clock ${A.hhmm(s.clock)}: ${k.name} is ${s.clock - k.time} min late`;
     log({ kind: 'event', mode: 'system', tool: 'event', summary: `⏰ Clock ${A.hhmm(s.clock)}: ${k.id} (party of ${k.party}, ${k.tableId}) still not here, ${s.clock - k.time} min late`, reason: 'Service clock' });
   } else if (type === 'tick') { const ev = A.advanceClock(5); label = `Agent tick ${A.hhmm(s.clock)}`; for (const e of ev) if (e.type === 'table_cleared') log({ kind: 'event', mode: 'system', tool: 'event', summary: `🧹 ${e.id} cleared (guests left)`, reason: 'Service clock' }); }
   else return res.status(400).json({ error: 'unknown type' });

@@ -90,7 +90,7 @@ export function guestFor(targetId) {
   return booking(targetId) || waiting(targetId) || db().requests.find((r) => r.id === targetId) || null;
 }
 
-export function sendMessages(messages, mode = 'rules') {
+export function sendMessages(messages, mode = 'rules', { count = true } = {}) {
   const s = db();
   const sent = []; const skipped = [];
   for (const m of messages) {
@@ -108,7 +108,7 @@ export function sendMessages(messages, mode = 'rules') {
     s.outbox.unshift({ id: `M${s.outbox.length + 1}`, clock: s.clock, ts: Date.now(), to: name, targetId: m.targetId, channel: g.channel || 'WhatsApp', template: m.template, text, mode });
     sent.push(`${m.targetId} (${m.template})`);
   }
-  if (sent.length) bumpAuto(sent.length);
+  if (sent.length && count) bumpAuto(1);
   save();
   return { sent, skipped };
 }
@@ -148,7 +148,7 @@ export function combineTables({ requestId, partySize, time, tableIds, tags = [] 
     seatedAt: null, endAt: null, msgs: {}, handledAt: s.clock, fromRequest: requestId });
   req.status = 'booked'; req.bookingId = id;
   save();
-  sendMessages([{ targetId: id, template: 'confirm' }], 'approval');
+  sendMessages([{ targetId: id, template: 'confirm' }], 'approval', { count: false });
   return { ok: true, bookingId: id, summary: `Booked ${id}: ${partySize} at ${time} on ${tableIds.join('+')}` };
 }
 
@@ -164,7 +164,7 @@ export function seatWaitlistParty({ waitlistId, tableId }, { viaApproval = false
   t.status = 'seated'; t.occupant = { kind: 'waitlist', id: w.id };
   if (!viaApproval) bumpAuto();
   save();
-  sendMessages([{ targetId: w.id, template: 'table_ready' }], viaApproval ? 'approval' : 'rules');
+  sendMessages([{ targetId: w.id, template: 'table_ready' }], viaApproval ? 'approval' : 'rules', { count: false });
   return { ok: true, summary: `Seated ${w.id} (${w.party}) at ${tableId} after ${s.clock - w.addedAt} min wait` };
 }
 
@@ -208,6 +208,7 @@ export function decideApproval(id, approve) {
   if (!approve) {
     a.status = 'rejected'; s.counters.rejected++;
     if (a.tool === 'combine_tables') { const r = s.requests.find((x) => x.id === a.input.requestId); if (r) r.status = 'needs_host'; }
+    if (a.tool === 'release_no_show') { const bk = booking(a.input.bookingId); if (bk) bk.releaseRejected = true; }
     log({ kind: 'rejected', mode: 'human', tool: a.tool, summary: `Host rejected: ${a.summary}`, reason: 'Human decision' });
     save();
     return { ok: true };
@@ -231,8 +232,14 @@ export function clearTable(tableId) {
   return t;
 }
 
-export function addRequest() {
+export function addRequest(custom = null) {
   const s = db();
+  if (custom) {
+    const id = `R${s.requests.length + 1}-web`;
+    const req = { id, channel: 'Web form', from: { name: custom.name, phone: '' }, text: custom.text, status: 'new', receivedAt: s.clock };
+    s.requests.unshift(req); s.counters.requestsReceived++; save();
+    return req;
+  }
   const src = scriptedRequests[s.nextRequest % scriptedRequests.length];
   const n = Math.floor(s.nextRequest / scriptedRequests.length);
   s.nextRequest++;

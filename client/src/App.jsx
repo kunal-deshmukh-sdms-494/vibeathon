@@ -86,7 +86,7 @@ function Header({ state, busy, run, post }) {
   const sim = [
     { type: 'request', label: 'New booking message', icon: MessageCircle, ok: 'Message delivered. Watch the agent handle it.' },
     { type: 'walkin', label: 'Walk-in arrives', icon: UserPlus, ok: 'Walk-in added to the waitlist.' },
-    { type: 'no_show', label: 'Kulkarni is a no-show', icon: Clock, ok: 'Clock moved to 19:45. The agent is checking T7.' },
+    { type: 'no_show', label: "Kulkarni hasn't arrived", icon: Clock, ok: (r) => `${r.label}. The agent is checking T7.` },
     { type: 'tick', label: '+5 min', icon: FastForward, ok: 'Service clock moved 5 minutes.' },
   ]
   return (
@@ -128,6 +128,7 @@ function Header({ state, busy, run, post }) {
       <div className="border-t border-white/10">
         <div className="mx-auto max-w-[1500px] px-4 md:px-6 py-2.5 flex flex-wrap items-center gap-2">
           <span className="text-sm text-white/70 mr-1">Simulate:</span>
+          <CustomRequest run={run} />
           {sim.map((s) => (
             <button key={s.type} disabled={busy === s.type} onClick={() => run(s.type, () => post('/simulate', { type: s.type }), s.ok)}
               className="inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-50 px-3 py-1.5 text-sm">
@@ -137,6 +138,24 @@ function Header({ state, busy, run, post }) {
         </div>
       </div>
     </header>
+  )
+}
+
+function CustomRequest({ run }) {
+  const [text, setText] = useState('')
+  const send = (e) => {
+    e.preventDefault()
+    if (!text.trim()) return
+    run('custom', () => post('/simulate', { type: 'request', text, name: 'Guest' }), 'Message sent. Watch the agent read it.')
+    setText('')
+  }
+  return (
+    <form onSubmit={send} className="flex items-center gap-1.5 order-last w-full md:w-auto md:order-none">
+      <label htmlFor="custom-req" className="sr-only">Type a booking message as a guest</label>
+      <input id="custom-req" value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a booking message, e.g. table for 3 at 10pm, veg only"
+        className="w-full md:w-80 rounded-md bg-white/95 text-ink placeholder:text-ink-2/70 px-3 py-1.5 text-sm" />
+      <button className="rounded-md bg-saffron text-ink px-3 py-1.5 text-sm font-semibold">Send</button>
+    </form>
   )
 }
 
