@@ -22,7 +22,10 @@ Ties go to Thinking and approach, then Working solution.
 - Run the `rubric-judge` agent **in the background** at each checkpoint: after the plan, after the core build, and before the final push. Keep building while it runs, then fix its top gaps in order of marks gained per minute.
 
 ## Stack defaults
-Vite + React + Tailwind + shadcn/ui (use the shadcn MCP), lucide-react icons, and recharts for charts. Add an Express backend only if needed. No database unless the problem demands one: use JSON files or localStorage. Check library APIs with the Context7 MCP when unsure.
+Vite + React + Tailwind + shadcn/ui (use the shadcn MCP), lucide-react icons, and recharts for charts. Add an Express backend only if needed. No database unless the problem demands one: use JSON files or localStorage. Check library APIs with the Context7 MCP when unsure. Use the `frontend-design` skill for all UI work, aiming for a distinctive, polished look rather than generic AI styling.
+
+## Testing
+Before each checkpoint, use the Playwright MCP (system Google Chrome) to click through the main demo flow like a judge would. Fix any broken step, and save 3-4 clean screenshots to `docs/screenshots/` for the PPT and README.
 
 ## README must contain
 The problem, the solution, key features, how to run it (copy-paste commands), the demo walkthrough, the approach and decisions, and how AI was used (Claude Code, MCPs, agents, hooks, prompt log).
