@@ -24,7 +24,7 @@ If the problem statement above is empty, stop and ask the user to paste it.
 - **Who is affected:** 1-3 user types, and what a bad day looks like for each. Always include the **buyer or decision-maker** (who pays or approves the solution).
 - **The real need:** the underlying need, not just the literal ask. What would make a user say "finally!"?
 - **Impact and cost:** convert **every** pain into hours or ₹ (not just the biggest one), plus errors and frustration. Use realistic, clearly-labelled estimates with the maths shown in brief (for example 120 flats × 10 min × 2.5 chases ≈ 50 h/month).
-- **What success looks like:** 3 measurable outcomes. Each one maps to a **named in-app counter** that proves it in the demo, and the wording must match what the agent actually does (for example, "auto-handled **or queued for approval**").
+- **What success looks like:** 3 measurable outcomes. Each one is written as **before → after** (for example gate pre-clear 0% → 70%, overdue 30% → 15%), so the seed data shows the *before* state and the demo moves it toward *after*. Each maps to a **named in-app counter** that proves it in the demo, and the wording must match what the agent actually does (for example, "auto-handled **or queued for approval**").
 - **Assumptions:** what we are assuming because the statement is silent. Cover **how each kind of data enters the system** (channel, who records what, for example how a payment gets marked) and **adoption** (why users will actually use it).
 - **Edge cases a judge might ask about:** 3-5, including one on **privacy and compliance** (personal data, India's DPDP Act 2023) and one on **what happens when the AI is wrong**.
 Keep it under 350 words. Use tables and bullets and avoid jargon. Judges skim.
@@ -63,13 +63,14 @@ Re-read both docs and fix any contradiction:
 Judges and the rubric-judge dock most points for internal contradictions.
 
 ## Step 4: Checkpoint
-Commit both docs (`Add problem analysis and approach`). Then launch the `rubric-judge` agent **in the background** to review PROBLEM.md and DECISIONS.md for the Problem understanding and Thinking and approach areas only. Do not wait for it. When it reports back, apply only the fixes that take under 2 minutes, staying within the word limits (trim elsewhere if needed), commit, and tell the user in 2-3 lines.
+Commit both docs (`Add problem analysis and approach`). Then run the `rubric-judge` agent on PROBLEM.md and DECISIONS.md for the Problem understanding and Thinking and approach areas only, and **wait for it** (about a minute). Apply the fixes that take under 2 minutes, staying within the word limits (trim elsewhere if needed), and commit (`Apply plan judge fixes`). Only then write the reply below, so the build prompt matches the final docs. Don't chase a perfect score: the judge is strict by design and always finds something.
 
 ## Step 5: Reply to the user (short, scannable)
 1. **The problem in one line**, and who it is for.
 2. **Recommended approach**, plus the 3 must-haves and the wow feature, as bullets.
 3. **What we are cutting**, in one line.
 4. **Open questions**: only those that would change the plan. If none, say "none, sensible defaults assumed".
-5. **The build prompt**: a polished, ready-to-send prompt the user can copy as their next message to approve the plan and start the build. Put it in a code block. It should read as the user's own clear, purposeful instruction (goal, users, the agent and its tools and autonomy levels, must-haves, the wow moment, quality bar, "follow the agentic-builder skill's build order, commit after each working feature, run /checkpoint after each phase"), because judges read PROMPTS.md.
+   Add one line: the judge's score and the fixes applied.
+5. **The build prompt**: a polished, ready-to-send prompt the user can copy as their next message to approve the plan and start the build. Put it in a code block. It must **refer to PROBLEM.md and DECISIONS.md for specifics** (seed counts, names, thresholds, times) rather than repeating them, so it never goes stale. It should read as the user's own clear, purposeful instruction (goal, users, the agent and its tools and autonomy levels, must-haves, the wow moment, quality bar, "follow the agentic-builder skill's build order, commit after each working feature, run /checkpoint after each phase"), because judges read PROMPTS.md.
 
 Then stop and wait for approval. Do not start building.
