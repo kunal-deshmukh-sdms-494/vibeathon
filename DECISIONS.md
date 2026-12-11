@@ -8,7 +8,7 @@
 | C. WhatsApp booking chatbot | Floor, no-shows and waitlist stay manual | Med | Med | Med |
 | **D. Host Agent runs the floor (chosen)** | Needs trust; risky moves still need a tap | **High** | Med | Med (fallback) |
 
-**Why D:** the biggest money leak (no-shows + walk-aways, ≈ ₹1.7L/month) is a *timing* problem a person can't watch all night. An agent can. **Priority:** 1) no-show rescue (biggest ₹, the wow), 2) free-text booking intake (most host hours), 3) seat-fit (needs 1 and 2 first).
+**Why D:** the biggest leak (no-shows + walk-aways, ≈ ₹1.7L/month) is a *timing* problem no host can watch all night; an agent can. **Priority:** 1) no-show rescue (biggest ₹, the wow), 2) free-text booking intake (most host hours), 3) seat-fit (needs 1 and 2 first).
 
 ## Trade-offs accepted
 | Decision | Gave up | Why OK |
@@ -53,7 +53,7 @@
 Simulate "Kulkarni ×4 (T7, 19:30) hasn't arrived" → tick at 19:45: agent sends a running-late message, finds waitlist Shah ×4 waiting 25 min, queues "Release T7 → seat Shah" → host taps Approve → table-ready message sent, **No-shows rescued +₹3,000**, Seat-fit rises.
 
 ## Out of scope
-Deposits, real WhatsApp/aggregator APIs, multi-outlet, rostering, logins, billing: none fix the peak-hour leak.
+Deposits, real WhatsApp/aggregator APIs, multi-outlet, rostering, logins, billing.
 
 ## Stack
 CLAUDE.md defaults, `agentic-builder` layout.
@@ -83,5 +83,5 @@ CLAUDE.md defaults, `agentic-builder` layout.
 - 16:31 Plan written: option D, no-show rescue as the wow.
 - 16:31 Judge 17/20; fixes: Seat-fit defined, LLM role, cut order, redaction, trims.
 - 16:33 User approved the plan; build started.
-- 16:42 Core flow live on Claude (T0+13). Hand-built Tailwind components instead of shadcn (faster, same look).
-- 16:44 Added outage drill: host switches Claude off live; rules fallback keeps running.
+- 16:42 Core flow live on Claude (T0+13). Tailwind components, no shadcn (faster).
+- 16:44 Outage drill: host switches Claude off live; rules keep running.
