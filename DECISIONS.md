@@ -3,9 +3,9 @@
 ## Options
 | Option | What users lose | Impact | Build risk | Demo risk |
 |---|---|---|---|---|
-| A. Adopt a product (District/Dineout, EazyDiner, OpenTable, SevenRooms) | Pay ₹50-100 per cover; guest data belongs to the aggregator; host still refills no-shows and seats walk-ins by hand | Med | None | n/a |
-| B. Digital register + floor map (no AI) | Host still types every request and watches the clock for late guests; no-show tables stay empty | Low-Med | Low | Low |
-| C. WhatsApp booking chatbot | Only the front door is automated; floor, no-shows and waitlist stay manual | Med | Med | Med |
+| A. Adopt a product (District/Dineout, EazyDiner, OpenTable, SevenRooms) | ₹50-100/cover; aggregator owns guest data; no-shows and walk-ins still manual | Med | None | n/a |
+| B. Digital register + floor map (no AI) | Host still types every request and watches for late guests | Low-Med | Low | Low |
+| C. WhatsApp booking chatbot | Floor, no-shows and waitlist stay manual | Med | Med | Med |
 | **D. Host Agent runs the floor (chosen)** | Needs trust; risky moves still need a tap | **High** | Med | Med (fallback) |
 
 **Why D:** the biggest money leak (no-shows + walk-aways, ≈ ₹1.7L/month) is a *timing* problem a person can't watch all night. An agent can. **Priority:** 1) no-show rescue (biggest ₹, the wow), 2) free-text booking intake (most host hours), 3) seat-fit (needs 1 and 2 first).
@@ -24,7 +24,9 @@
 3. **Agent no-show rescue** with approval, feed and counters.
 
 ## Agent design
-**Goal:** keep every seat filled at peak. Manual → automatic: typing bookings, picking tables, confirmation/reminder messages, chasing late guests, matching freed tables to the waitlist, wait quotes.
+**Goal:** keep every seat filled at peak. Manual → automatic: typing bookings, picking tables, confirmation/reminder messages, chasing late guests, matching freed tables to the waitlist, wait quotes (position × avg turn time, computed in `getWaitlist`).
+
+**Why an LLM:** rules only flag late bookings and rank tables; Claude reads messy free text, chooses which waitlist party fits a freed table (wait time, size, notes like birthday) and writes the messages.
 
 **Triggers:** new request (event), walk-in added (event), host marks table cleared (event), Auto-mode tick every 20 s that advances the simulated service clock 5 min (late guests, reminders).
 
@@ -41,20 +43,20 @@
 
 **Human in the loop:** releasing a booked table and combining tables only. Approvals inbox: one-click Approve/Reject; Approve calls the same action, no LLM.
 
-**Visible:** Agent Activity Feed (saw → decided → did, with reason, `mode: claude|fallback`). Counters: **Auto-handled**, **Escalated**, **No-shows rescued (₹ recovered at ₹750/cover)**, **Host minutes saved (3 min/request, estimate)**, **Seat-fit %**.
+**Visible:** Agent Activity Feed (saw → decided → did, with reason, `mode: claude|fallback`). Counters: **Auto-handled**, **Escalated**, **No-shows rescued x/y (₹ at ₹750/cover)**, **Host minutes saved (3 min/request, estimate)**, **Seat-fit %** (seated covers ÷ seats at occupied tables).
 
-**Guardrails:** tool allowlist, Zod inputs, `max_iterations` 8, 25 s timeout, run lock, rules fallback on any error. **Cadence:** max 1 reminder and 1 running-late message per booking; tick skips items handled in the last 10 service-minutes; event IDs make runs idempotent; ≤ 1 Claude run per tick (code pre-selects late bookings, model decides). **Data minimisation:** Claude gets IDs, party sizes, times, tags; phones/emails regex-redacted from free text.
+**Guardrails:** tool allowlist, Zod inputs, `max_iterations` 8, 25 s timeout, run lock, rules fallback on any error. **Cadence:** max 1 reminder and 1 running-late message per booking; tick skips items handled in the last 10 service-minutes; event IDs make runs idempotent; ≤ 1 Claude run per tick (code pre-selects late bookings, model decides). **Data minimisation:** Claude gets IDs, party sizes, times, tags; names, phones and emails redacted from free text.
 
-**Why not CRUD or a chatbot:** they wait to be asked. The agent notices the late guest at 19:45 and acts.
+**Vs CRUD/chatbot:** they wait to be asked; the agent acts at 19:45 unprompted.
 
 ## The wow moment
 Simulate "Kulkarni ×4 (T7, 19:30) hasn't arrived" → tick at 19:45: agent sends a running-late message, finds waitlist Shah ×4 waiting 25 min, queues "Release T7 → seat Shah" → host taps Approve → table-ready message sent, **No-shows rescued +₹3,000**, Seat-fit rises.
 
 ## Out of scope
-Payments/deposits, real WhatsApp/aggregator APIs, multi-outlet, staff rostering, logins, menus/billing. They don't fix the peak-hour leak.
+Deposits, real WhatsApp/aggregator APIs, multi-outlet, rostering, logins, billing: none fix the peak-hour leak.
 
 ## Stack
-CLAUDE.md defaults + `agentic-builder` layout: Express (4000) hosts the agent and key; Vite React Tailwind shadcn (5173); floor map as a CSS grid, no drag-drop.
+CLAUDE.md defaults + `agentic-builder` layout; floor map as a CSS grid.
 
 ## Phases (T0 = 16:29)
 | Time | Phase (working app at end) |
@@ -66,7 +68,7 @@ CLAUDE.md defaults + `agentic-builder` layout: Express (4000) hosts the agent an
 | 17:39-17:59 | Judge fixes, PPT, README, push |
 
 ## Demo data (made up)
-"Saffron Table", Koregaon Park, Pune. 20 tables (8×2, 8×4, 4×6 = 72 seats); 30 Saturday bookings 19:00-22:30; 4 waitlist walk-ins (incl. Shah ×4); 2 late-risk 19:30 bookings (incl. Kulkarni ×4 at T7); 3 scripted free-text requests (incl. a party of 8 birthday); 3 mis-fit seatings so Seat-fit starts at 68%. Counters start at 0.
+"Saffron Table", Koregaon Park, Pune. 20 tables (8×2, 8×4, 4×6 = 72 seats); 30 Saturday bookings 19:00-22:30; 4 waitlist walk-ins (incl. Shah ×4); 4 late-risk bookings 19:30-20:00 (12% of 30, incl. Kulkarni ×4 at T7); 3 scripted free-text requests (incl. a party of 8 birthday); 3 mis-fit seatings so Seat-fit starts at 68%. Counters start at 0.
 
 ## Risks and cut order
 | Risk | Mitigation |
@@ -75,10 +77,9 @@ CLAUDE.md defaults + `agentic-builder` layout: Express (4000) hosts the agent an
 | API slow/down | 25 s timeout → fallback, logged |
 | Floor UI eats time | Simple grid of table cards |
 
-**Cut order:** combineTables → wait quotes → seat-fit chart → message tone variants. Never cut: floor map, simulate, releaseNoShow, approvals, feed, counters. **If the core isn't done by 17:19, drop combineTables and wait quotes entirely.**
-
-**Reachability:** laptop demo; phone optional via LAN IP:5173.
+**Cut order:** message tone variants → seat-fit chart → `combineTables` (party of 8 then goes to Approvals as "host to arrange"). Never cut: floor map, simulate, releaseNoShow, wait quotes, approvals, feed, counters. **If the core isn't done by 17:19, drop `combineTables` and the seat-fit chart.**
 
 ## Decision log
 - 16:29 T0, problem recorded.
 - 16:31 Plan written: option D, no-show rescue as the wow.
+- 16:31 Judge 17/20; fixes: Seat-fit defined, LLM role, cut order, redaction, trims.
