@@ -112,7 +112,7 @@ export function buildSeed() {
     tables: tables.map((t) => ({ ...t, ...tableState[t.id] })),
     bookings,
     seatedWalkins: walkins,
-    waitlist,
+    waitlist: waitlist.map((w) => ({ ...w, msgs: {} })), // fresh copies so Reset really resets
     requests: [],
     nextRequest: 0,
     nextWalkin: 0,
