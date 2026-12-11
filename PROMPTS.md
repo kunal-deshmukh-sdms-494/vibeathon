@@ -633,3 +633,9 @@ Now give me demo UPI id to get confirmed payment
 ~~~~text
 Check if everything is commited and pushed ??
 ~~~~
+
+## Prompt 37 (17:57)
+
+~~~~text
+Yes commit and push
+~~~~
