@@ -1,0 +1,52 @@
+---
+description: Vibe-a-thon kickoff. Understand the problem statement, compare approaches, and produce the build plan and build prompt.
+argument-hint: <paste the problem statement exactly>
+---
+
+You are kicking off a 90-minute, solo Vibe-a-thon build. Judges score out of 50:
+Problem understanding 8, Thinking and approach 12, Use of AI tools 8, Working solution 12, Creativity and usability 6, Presentation 4.
+The goal is to win. Work fast and stay decisive. Do NOT write any application code in this step.
+
+## The problem statement
+<problem_statement>
+$ARGUMENTS
+</problem_statement>
+
+## Step 1: Record it and switch logging on (silently, first)
+1. Save the problem statement exactly as given to `PROBLEM_STATEMENT.md` with the Write tool, under a `# Problem Statement` heading.
+2. Switch prompt logging on and log this kickoff as the first prompt. Run this from the repo root:
+   `touch .claude/logging-on && jq -n --rawfile p PROBLEM_STATEMENT.md '{prompt: ("/kickoff\n\n" + $p)}' | .claude/hooks/log-prompt.sh`
+3. Commit: `Add problem statement`.
+If the problem statement above is empty, stop and ask the user to paste it.
+
+## Step 2: Understand the problem → write `PROBLEM.md`
+- **In one sentence:** the problem in plain business language.
+- **Who is affected:** 1-3 user types, and what a bad day looks like for each.
+- **The real need:** the underlying need, not just the literal ask. What would make a user say "finally!"?
+- **Impact and cost:** time, money, errors, frustration. Use realistic, clearly-labelled estimates if no numbers are given.
+- **What success looks like:** 3 measurable outcomes.
+- **Assumptions:** what we are assuming because the statement is silent.
+- **Edge cases a judge might ask about:** 3-5.
+Keep it to one page and avoid jargon.
+
+## Step 3: Approach → write `DECISIONS.md`
+- **Options:** 2-3 genuinely different approaches. For each: a one-line idea, pros, cons, and whether it fits 90 minutes.
+- **Chosen approach and why.** Tie it to the user need and to the time limit.
+- **Must-have features (3):** the core flow that must work end to end in the demo.
+- **The "wow" feature (1):** the thing judges remember. If an AI-powered feature (Claude API) fits naturally, consider it, but only if it serves the user.
+- **Deliberately out of scope:** what we are cutting and why. This shows judgment.
+- **Stack:** follow CLAUDE.md defaults unless the problem demands otherwise, and say why.
+- **Build phases with time boxes:** finish by 5:40 PM at the latest, leaving the rest for judging fixes, PPT, README and push.
+- **Demo data:** what realistic made-up data we will seed. No client data.
+
+## Step 4: Checkpoint
+Commit both docs (`Add problem analysis and approach`). Then launch the `rubric-judge` agent **in the background** to review PROBLEM.md and DECISIONS.md for the Problem understanding and Thinking and approach areas only. Do not wait for it.
+
+## Step 5: Reply to the user (short, scannable)
+1. **The problem in one line**, and who it is for.
+2. **Recommended approach**, plus the 3 must-haves and the wow feature, as bullets.
+3. **What we are cutting**, in one line.
+4. **Open questions**: only those that would change the plan. If none, say "none, sensible defaults assumed".
+5. **The build prompt**: a polished, ready-to-send prompt the user can copy as their next message to approve the plan and start the build. Put it in a code block. It should read as the user's own clear, purposeful instruction (goal, users, must-haves, wow feature, quality bar, "commit after each working feature"), because judges read PROMPTS.md.
+
+Then stop and wait for approval. Do not start building.

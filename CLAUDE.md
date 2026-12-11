@@ -10,11 +10,11 @@ Ties go to Thinking and approach, then Working solution.
 - Work on the `kunal-deshmukh` branch. Commit after every working feature with a clear message. Never force-push.
 
 ## Workflow
-0. When the problem statement arrives: switch prompt logging on (`touch .claude/logging-on`) and log the statement as Prompt 1 by piping `{"prompt": ...}` into `.claude/hooks/log-prompt.sh`.
+0. The user starts with `/kickoff <problem statement>`. It records the statement, switches prompt logging on, and writes PROBLEM.md and DECISIONS.md. If the problem is pasted without `/kickoff`, follow `.claude/commands/kickoff.md` anyway.
 1. **Understand (10 min):** write `PROBLEM.md`: the problem in plain words, who is affected, the pain and its cost, what success looks like, and assumptions.
 2. **Approach (5 min):** write `DECISIONS.md`: 2-3 options with trade-offs, the chosen one and why, and what is deliberately out of scope. Wait for the user to approve.
 3. **Build in phases:** a working app at the end of every phase. Core flow first, then the standout feature, then polish (empty, loading and error states, mobile layout).
-4. **PPT in parallel:** business-oriented, not technical. Problem, who suffers, impact, solution, benefits, demo flow, future scope.
+4. **PPT:** `/pitch` builds the business deck (non-technical), a 2-minute speaking script, and judge Q&A. Start it in parallel once the core flow works.
 5. **Finish (last 10 min):** complete the README, do a final judge pass, and push.
 
 ## Live judging
