@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Eye, Zap, Hand, Check, X, LifeBuoy, Flag, Bell, AlertTriangle, MessageCircle, UserPlus, Clock, FastForward,
-  RotateCcw, Loader2, Inbox, Utensils, Send, Power, Timer, Link2, MapPin,
+  RotateCcw, Loader2, Inbox, Utensils, Send, Power, Timer, Link2, MapPin, CalendarPlus,
 } from 'lucide-react'
 
 const api = async (path, opts = {}) => {
@@ -245,6 +245,9 @@ function Header({ state, busy, run }) {
               <s.icon size={15} aria-hidden /> {s.label}
             </button>
           ))}
+          <a href="/#book" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-md border border-brass/60 text-brass hover:bg-white/5 px-3 min-h-9 text-sm">
+            <CalendarPlus size={15} aria-hidden /> Guest booking page
+          </a>
         </div>
       </div>
     </header>
