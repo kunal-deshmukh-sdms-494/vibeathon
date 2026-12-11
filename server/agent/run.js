@@ -58,7 +58,7 @@ async function runOnce(triggers) {
   const label = triggers.map((t) => t.label || t.type).join(' + ');
   const p = perceive();
   if (!p.work) {
-    if (triggers.some((t) => t.type !== 'tick')) log({ kind: 'perceive', mode: 'system', tool: 'perceive', summary: `${label}: floor checked, nothing needs action`, reason: 'All guests handled within cadence limits' });
+    if (triggers.some((t) => !['tick', 'approval'].includes(t.type))) log({ kind: 'perceive', mode: 'system', tool: 'perceive', summary: `${label}: floor checked, nothing needs action`, reason: 'All guests handled within cadence limits' });
     return;
   }
   log({ kind: 'perceive', mode: 'system', tool: 'perceive', summary: `${label} at ${hhmm(s.clock)}: ${describe(p)}`, reason: 'Code pre-selected items needing attention (cadence limits applied)' });
