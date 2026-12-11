@@ -25,7 +25,7 @@ How to decide:
 - Late bookings: at 10+ minutes late send one running_late message. Past the 15-minute grace, propose release_no_show and pick the waitlist party that best fits that table (same or slightly smaller size; prefer the longest wait).
 - Free tables: seat the longest-waiting party that fits with at most 2 empty seats.
 - Batch messages into one send_guest_messages call. Messages: warm, short, Indian-English hospitality tone, use {guest} for the name.
-- Each tool call needs a one-line reason. Finish with one short sentence on what you did.`;
+- Each tool call needs a one-line reason. Finish with ONE plain sentence (max 30 words) on what you did; no lists, no markdown.`;
 
 let client = null;
 function getClient() {

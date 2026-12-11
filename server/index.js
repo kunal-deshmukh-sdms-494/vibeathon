@@ -38,8 +38,18 @@ function view() {
 }
 
 app.get('/api/state', (_req, res) => res.json(view()));
-app.get('/api/activity', (_req, res) => res.json(db().activity.slice(0, 80)));
-app.get('/api/approvals', (_req, res) => res.json(db().approvals.slice(0, 30)));
+// Claude only ever sees IDs. For the host's screen we add names back: "B111" -> "Kulkarni (B111)".
+function named(text) {
+  if (!text) return text;
+  const s = db();
+  return String(text).replace(/\b(B\d{3}|W\d{1,2}|R\d(?:-\d+)?)\b/g, (id) => {
+    const g = s.bookings.find((b) => b.id === id) || s.waitlist.find((w) => w.id === id) || s.requests.find((r) => r.id === id);
+    const name = g?.name || g?.from?.name;
+    return name ? `${name} ${id}` : id;
+  });
+}
+app.get('/api/activity', (_req, res) => res.json(db().activity.slice(0, 80).map((e) => ({ ...e, summary: named(e.summary), reason: named(e.reason) }))));
+app.get('/api/approvals', (_req, res) => res.json(db().approvals.slice(0, 30).map((a) => ({ ...a, summary: named(a.summary), reason: named(a.reason) }))));
 
 app.post('/api/approvals/:id/:decision', (req, res) => {
   const r = A.decideApproval(req.params.id, req.params.decision === 'approve');
