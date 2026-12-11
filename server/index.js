@@ -36,6 +36,7 @@ function view() {
       requestsPct: c.requestsReceived ? Math.round((c.requestsHandled / c.requestsReceived) * 100) : null },
     pendingApprovals: s.approvals.filter((a) => a.status === 'pending').length,
     pressure: s.pressure || 'normal', pressureTargets: A.PRESSURE_TARGETS, serviceAlerts: A.serviceAlerts(),
+    turnMinutes: constants.TURN_MIN, forecast: A.forecast(),
   };
 }
 

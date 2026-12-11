@@ -288,6 +288,35 @@ export function advanceClock(minutes = 5) {
 
 export const constants = { TURN_MIN, GRACE_MIN, RUPEES_PER_COVER, MINUTES_PER_TASK };
 
+// ---------- demand forecast: tonight's known bookings only (no history, no external model) ----------
+export function forecast() {
+  const s = db();
+  const SLOT = 15;
+  const start = s.clock - (s.clock % SLOT);
+  const capacity = s.tables.reduce((a, t) => a + t.seats, 0);
+  // open reservations only: finished, cancelled, rejected, no-show and already-seated bookings are excluded
+  const open = s.bookings.filter((b) => HOLDING.includes(b.status));
+  const due = (b) => Math.max(b.time, s.clock); // a late booking is still expected: due now
+  // seated parties (bookings, walk-ins, waitlist) count once, as occupants, until their expected end
+  const occupants = s.tables.filter((t) => t.status === 'seated').map((t) => { const o = occupantOf(t); return { party: o?.party || 0, end: o?.endAt ?? s.clock + TURN_MIN }; });
+  const last = Math.max(start, ...open.map(due));
+  const slots = [];
+  for (let t = start; t <= last; t += SLOT) {
+    const arriving = open.filter((b) => due(b) >= t && due(b) < t + SLOT);
+    const seatedCovers = occupants.filter((o) => o.end > t).reduce((a, o) => a + o.party, 0);
+    const bookedCovers = open.filter((b) => due(b) < t + SLOT && due(b) + TURN_MIN > t).reduce((a, b) => a + b.party, 0);
+    const projected = seatedCovers + bookedCovers;
+    slots.push({ start: hhmm(t), arrivals: arriving.reduce((a, b) => a + b.party, 0), parties: arriving.length, projected, load: Math.round((projected / capacity) * 100) });
+  }
+  const waitingList = s.waitlist.filter((w) => w.status === 'waiting');
+  return {
+    slotMinutes: SLOT, turnMinutes: TURN_MIN, capacity,
+    referencePace: Math.round((capacity / TURN_MIN) * SLOT), // planning estimate: seats ÷ turn × slot
+    slots,
+    waiting: { parties: waitingList.length, covers: waitingList.reduce((a, w) => a + w.party, 0) },
+  };
+}
+
 // ---------- service watch (host-entered steps; the app does not detect kitchen progress) ----------
 // Demo alert targets in service-clock minutes, not industry standards.
 export const PRESSURE_TARGETS = {

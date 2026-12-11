@@ -22,6 +22,9 @@ export default function App() {
   const [selected, setSelected] = useState(null)
   const [tab, setTab] = useState('waitlist')
   const [busy, setBusy] = useState(null)
+  // owner's comfortable booking pace (covers per 15-min slot); null = use the reference pace. Saved in this browser only.
+  const [pace, setPaceRaw] = useState(() => Number(localStorage.getItem('tt-pace')) || null)
+  const setPace = (v) => { setPaceRaw(v); localStorage.setItem('tt-pace', String(v)) }
 
   const toast = useCallback((text, tone = 'ok') => {
     const id = Math.random()
@@ -59,10 +62,10 @@ export default function App() {
           {selected && <TableDetail t={state.tables.find((t) => t.id === selected)} onClose={() => setSelected(null)} busy={busy}
             onClear={(id) => run('clear', () => post(`/tables/${id}/clear`), `${id} marked cleared. The agent is checking the waitlist.`)}
             onWatch={(id, action) => recordStep(run, id, action)} />}
-          <Lists state={state} tab={tab} setTab={setTab} />
+          <Lists state={state} tab={tab} setTab={setTab} pace={pace} setPace={setPace} />
         </section>
         <aside className="space-y-6 min-w-0">
-          <Approvals pending={pending} recent={approvals.filter((a) => a.status !== 'pending').slice(0, 3)} run={run} />
+          <Approvals pending={pending} recent={approvals.filter((a) => a.status !== 'pending').slice(0, 3)} run={run} forecast={state.forecast} pace={pace} />
           <NeedsAttention state={state} run={run} busy={busy} onSelect={setSelected} />
           <Feed activity={activity} agentBusy={state.agentBusy} />
         </aside>
@@ -377,13 +380,14 @@ function TableDetail({ t, onClose, onClear, onWatch, busy }) {
 }
 
 /* ---------------- Lists ---------------- */
-function Lists({ state, tab, setTab }) {
+function Lists({ state, tab, setTab, pace, setPace }) {
   const waiting = state.waitlist.filter((w) => w.status === 'waiting')
   const tabs = [
     { id: 'waitlist', label: 'Waitlist', n: waiting.length },
     { id: 'bookings', label: 'Bookings', n: state.bookings.length },
     { id: 'requests', label: 'Booking messages', n: state.requests.length },
     { id: 'outbox', label: 'Messages sent', n: state.outbox.length },
+    { id: 'forecast', label: 'Demand forecast', n: '' },
   ]
   return (
     <section className="bg-sheet rounded-xl border border-rule-2">
@@ -400,6 +404,7 @@ function Lists({ state, tab, setTab }) {
         {tab === 'bookings' && <Bookings list={state.bookings} />}
         {tab === 'requests' && <Requests list={state.requests} />}
         {tab === 'outbox' && <Outbox list={state.outbox} />}
+        {tab === 'forecast' && <Forecast f={state.forecast} pace={pace} setPace={setPace} />}
       </div>
     </section>
   )
@@ -494,6 +499,108 @@ function Pill({ tone, children }) {
   return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${cls}`}>{children}</span>
 }
 
+/* ---------------- Demand forecast: tonight's known bookings ---------------- */
+const slotMin = (hm) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m }
+const limitOf = (f, pace) => Math.min(pace || f.referencePace, f.referencePace)
+
+// nearest 15-min slot (either side) that still has room under the pace for this party (or a couple) and is under 85% full
+function nearestCalmer(f, i, limit, extra = 0) {
+  let best = null
+  f.slots.forEach((sl, j) => {
+    if (j === i || sl.arrivals + (extra || 2) > limit || sl.load >= 85) return
+    const d = Math.abs(j - i)
+    if (!best || d < best.d || (d === best.d && j < best.j)) best = { d, j, sl }
+  })
+  return best?.sl || null
+}
+
+function Forecast({ f, pace, setPace }) {
+  if (!f || !f.slots.length) return <Empty>No upcoming bookings tonight, so there is nothing to forecast yet.</Empty>
+  const limit = limitOf(f, pace)
+  const maxArr = Math.max(limit, ...f.slots.map((s) => s.arrivals), 1)
+  const over = f.slots.filter((s) => s.arrivals > limit).length
+  return (
+    <div className="space-y-4 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h3 className="font-display text-xl font-semibold">Tonight's known bookings</h3>
+          <p className="text-xs text-ink-2 max-w-prose">Built only from tonight's bookings and who is seated now. Walk-in demand and patterns from past nights are not forecast yet, because the app has no multi-night history. Planning estimates, not sales or staffing guarantees.</p>
+        </div>
+      </div>
+
+      <dl className="grid grid-cols-2 md:grid-cols-4 gap-px bg-rule rounded-lg overflow-hidden border border-rule">
+        <div className="bg-paper px-3 py-2"><dt className="text-xs text-ink-2">Floor capacity</dt><dd className="font-display text-2xl font-semibold tnum">{f.capacity} <span className="text-sm font-sans font-normal text-ink-2">seats</span></dd></div>
+        <div className="bg-paper px-3 py-2"><dt className="text-xs text-ink-2">Reference pace (planning estimate)</dt><dd className="font-display text-2xl font-semibold tnum">{f.referencePace} <span className="text-sm font-sans font-normal text-ink-2">guests / {f.slotMinutes} min</span></dd>
+          <dd className="text-[11px] text-ink-3 tnum">{f.capacity} seats ÷ {f.turnMinutes}-min turn × {f.slotMinutes} min</dd></div>
+        <div className="bg-paper px-3 py-2"><dt className="text-xs text-ink-2">Walk-ins waiting now</dt><dd className="font-display text-2xl font-semibold tnum">{f.waiting.covers} <span className="text-sm font-sans font-normal text-ink-2">guests, {f.waiting.parties} parties</span></dd>
+          <dd className="text-[11px] text-ink-3">counted once, not in the slots</dd></div>
+        <div className="bg-paper px-3 py-2">
+          <dt><label htmlFor="pace" className="text-xs text-ink-2">Comfortable pace</label></dt>
+          <dd className="flex items-center gap-2">
+            <input id="pace" type="range" min={2} max={f.referencePace} step={1} value={limit} onChange={(e) => setPace(Number(e.target.value))} className="w-full accent-[#3A1F36]" />
+            <span className="font-display text-2xl font-semibold tnum w-8 text-right">{limit}</span>
+          </dd>
+          <dd className="text-[11px] text-ink-3">guests arriving per {f.slotMinutes} min</dd>
+        </div>
+      </dl>
+
+      <p className={over ? 'text-oxblood font-medium' : 'text-ink-2'}>
+        {over ? `${over} slot${over > 1 ? 's' : ''} above your comfortable pace of ${limit} arriving guests. A warning only: bookings are not blocked.` : `Every slot is within your comfortable pace of ${limit} arriving guests.`}
+      </p>
+
+      <div role="table" aria-label="Arrivals and crowd load by 15-minute slot" className="space-y-1">
+        <div role="row" className="grid grid-cols-[3.25rem_1fr_1fr] md:grid-cols-[3.5rem_1.2fr_1fr_1.4fr] gap-3 text-[11px] text-ink-3 pb-1 border-b border-rule">
+          <span role="columnheader">Slot</span><span role="columnheader">Guests arriving (booked)</span><span role="columnheader">Crowd load (seated + booked ÷ {f.capacity} seats)</span><span role="columnheader" className="hidden md:block">Suggestion</span>
+        </div>
+        {f.slots.map((sl, i) => {
+          const isOver = sl.arrivals > limit
+          const calmer = isOver ? nearestCalmer(f, i, limit) : null
+          const loadTone = sl.load >= 90 ? 'bg-oxblood' : sl.load >= 75 ? 'bg-brass' : 'bg-olive'
+          return (
+            <div role="row" key={sl.start} className={`grid grid-cols-[3.25rem_1fr_1fr] md:grid-cols-[3.5rem_1.2fr_1fr_1.4fr] gap-3 items-center py-1 rounded ${isOver ? 'bg-oxblood-soft/70 -mx-2 px-2' : ''}`}>
+              <span role="cell" className="font-display text-base tnum">{sl.start}</span>
+              <span role="cell" className="flex items-center gap-2">
+                <span className="relative h-3 flex-1 bg-rule/70 rounded-sm">
+                  <span className={`absolute inset-y-0 left-0 rounded-sm ${isOver ? 'bg-oxblood' : 'bg-aubergine'}`} style={{ width: `${(sl.arrivals / maxArr) * 100}%` }} />
+                  <span className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-brass" style={{ left: `${(limit / maxArr) * 100}%` }} title={`Comfortable pace ${limit}`} />
+                </span>
+                <span className={`tnum w-28 whitespace-nowrap text-xs ${isOver ? 'text-oxblood font-semibold' : 'text-ink-2'}`}>{sl.arrivals} guests, {sl.parties} {sl.parties === 1 ? 'party' : 'parties'}{isOver && <span className="sr-only">, over your pace</span>}</span>
+              </span>
+              <span role="cell" className="flex items-center gap-2">
+                <span className="relative h-3 flex-1 bg-rule/70 rounded-sm overflow-hidden"><span className={`absolute inset-y-0 left-0 ${loadTone}`} style={{ width: `${Math.min(100, sl.load)}%` }} /></span>
+                <span className="tnum w-24 whitespace-nowrap text-xs text-ink-2">{sl.projected} guests, {sl.load}%</span>
+              </span>
+              <span role="cell" className="col-span-3 md:col-span-1 text-xs text-ink-2">
+                {isOver ? (calmer ? <>Offer <span className="font-semibold text-ink">{calmer.start}</span> instead: {calmer.arrivals} arriving, {calmer.load}% full</> : 'No calmer slot tonight') : ''}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <p className="text-[11px] text-ink-3">Brass line: your comfortable pace. Late bookings count as due now. Seated parties count until their expected end; each booking counts for one {f.turnMinutes}-minute turn.</p>
+    </div>
+  )
+}
+
+// Shown on a pending approval that would create a booking (party over 6) in a slot above the comfortable pace
+function PaceWarning({ approval, f, pace }) {
+  if (!f || approval.tool !== 'combine_tables' || !approval.input?.time) return null
+  const limit = limitOf(f, pace)
+  const t = slotMin(approval.input.time)
+  const i = f.slots.findIndex((sl) => { const st = slotMin(sl.start); return t >= st && t < st + f.slotMinutes })
+  if (i < 0) return null
+  const sl = f.slots[i]
+  const after = sl.arrivals + (approval.input.partySize || 0)
+  if (after <= limit) return null
+  const calmer = nearestCalmer(f, i, limit, approval.input.partySize || 0)
+  return (
+    <p role="alert" className="mt-2 text-xs rounded-md bg-oxblood-soft text-oxblood px-2 py-1.5">
+      <span className="font-semibold">Pace warning:</span> approving makes {after} guests arrive at {sl.start} (comfortable pace {limit}).
+      {calmer ? <> Consider offering {calmer.start} instead.</> : <> No slot tonight has room for {approval.input.partySize} under that pace.</>} You can still approve.
+    </p>
+  )
+}
+
 /* ---------------- Needs attention (host-entered service watch) ---------------- */
 function NeedsAttention({ state, run, busy, onSelect }) {
   const alerts = state.serviceAlerts || []
@@ -543,7 +650,7 @@ function NeedsAttention({ state, run, busy, onSelect }) {
 }
 
 /* ---------------- Approvals ---------------- */
-function Approvals({ pending, recent, run }) {
+function Approvals({ pending, recent, run, forecast, pace }) {
   const urgent = pending.length > 0
   return (
     <section aria-labelledby="ap-h" className={`rounded-xl border p-4 transition-colors ${urgent ? 'bg-brass-soft border-oxblood/50 shadow-[0_0_0_3px_rgba(124,34,48,.08)]' : 'bg-sheet border-rule-2'}`}>
@@ -560,6 +667,7 @@ function Approvals({ pending, recent, run }) {
             <p className="font-medium text-[15px] mt-1 leading-snug">{a.summary}</p>
             <p className="text-sm text-ink-2 mt-2 pt-2 border-t border-dashed border-rule-2"><span className="font-medium text-ink">Why: </span>{a.reason}</p>
             <p className="text-xs text-ink-3 mt-1">Proposed at {fmt(a.clock)} by {a.mode === 'claude' ? 'Claude' : 'the rules engine'}</p>
+            <PaceWarning approval={a} f={forecast} pace={pace} />
             <div className="flex gap-2 mt-3">
               <button onClick={() => run(`ap-${a.id}`, () => post(`/approvals/${a.id}/approve`), (r) => `Approved. ${r.summary}`)} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-olive hover:bg-[#485731] text-white px-4 py-2.5 text-sm font-semibold"><Check size={16} aria-hidden /> Approve</button>
               <button onClick={() => run(`ap-${a.id}`, () => post(`/approvals/${a.id}/reject`), 'Rejected. The agent keeps holding the table.')} className="inline-flex items-center gap-1.5 rounded-md border border-ink/25 hover:bg-paper px-4 py-2.5 text-sm"><X size={16} aria-hidden /> Reject</button>

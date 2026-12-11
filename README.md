@@ -31,6 +31,13 @@ TableTurn is a host-stand screen with an **AI Host Agent** (Claude Opus 5.5) tha
   - A table whose current step runs past its demo alert target appears in Needs attention, with a one-tap next step.
   - The targets are 8/15, 6/12 and 5/10 minutes for awaiting order and awaiting food. They're demo targets, not industry standards.
   - Steps are entered by the host; the app does not detect kitchen progress.
+- **Demand forecast (tonight's known bookings):** 15-minute slots from the service clock to the last booking.
+  - Each slot shows guests arriving and the crowd load: seated guests until their expected end, plus booked guests for one 90-minute turn, divided by the 72 seats.
+  - Walk-ins waiting are counted once, separately.
+  - The reference pace is a planning estimate: 72 seats ÷ 90-minute turn × 15 min = 12 guests per slot. The owner can lower it with a slider.
+  - Slots over the pace are highlighted, with the nearest slot that has room. A large-party approval shows a pace warning before the host approves.
+  - It only warns: bookings are never blocked, and the AI's booking behaviour is unchanged.
+  - No walk-in or multi-night forecasting yet, because there is no history.
 - **Privacy:** Claude sees only IDs, party sizes, times and needs. Guest names, phone numbers and emails are removed before anything is sent, and the host's screen adds the names back.
 
 ## How to run

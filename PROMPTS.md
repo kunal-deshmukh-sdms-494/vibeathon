@@ -262,3 +262,39 @@ Select an occupied table, start its service watch, use the existing +5 min contr
 When finished, summarize the files changed and the exact demo steps. Run the client build once if time allows. Do not spend the timebox on unrelated polish.
 </pasted_content id="1943">
 ~~~~
+
+## Prompt 10 (17:12)
+
+~~~~text
+
+
+<pasted_content id="1943">
+Add a “Demand Forecast” to the existing TableTurn restaurant app. The goal is to help the owner anticipate arrival waves and pace bookings using data the app already has.
+
+Timebox: 20 minutes. First inspect the current client and server data flow. Keep the change focused; preserve the existing floor map, booking flow, waitlist, AI/rules behavior, approvals, and no-show demo.
+
+DATA AND FORECAST
+Use the live data already returned by /api/state: service clock, tables and occupants, bookings and party sizes, waitlist, and table capacity. Read the existing 90-minute TURN_MIN value from server/seed.js and expose it through /api/state if needed. Do not add fake history or an external forecasting model.
+
+Create 15-minute forecast slots from the current service time through the last relevant booking. For each slot, show:
+- Confirmed covers arriving in that slot.
+- Projected occupied covers during that slot, counting active table occupants until their expected end time and booked/late reservations during their expected table turn.
+- Physical floor capacity, calculated from the seats in the current table data.
+- A crowd-load indicator comparing projected covers with physical capacity.
+- Current waiting walk-ins as a separate number; do not count the same waiting party in every time slot.
+
+Exclude finished, cancelled, rejected, and no-show bookings. Avoid counting a seated booking twice as both an occupant and an upcoming reservation.
+
+BOOKING-PACE GUIDANCE
+Calculate a reference arrival pace from the restaurant’s own table capacity and TURN_MIN; show the formula and label it as a planning estimate. Let the owner lower the comfortable pace with a simple control. Highlight time slots that exceed that setting and suggest the nearest lower-load 15-minute slot.
+
+For this 20-minute version, make the pace limit a clear host warning and recommendation. Do not silently reject bookings or change the AI booking behavior. If safely possible without refactoring, show the warning before a host confirms an over-limit booking.
+
+DISPLAY
+Add a compact, responsive “Demand Forecast” panel or tab that fits the existing TableTurn UI. Use a simple CSS bar chart or timeline; do not add chart dependencies. Refresh it from the existing polling data so it updates as the service clock, bookings, waitlist, and tables change.
+
+Label it clearly: “Tonight’s known bookings”; note that walk-in demand and future demand patterns are not yet forecast because the app has no multi-night history. Do not present estimates as actual sales or guaranteed staffing capacity.
+
+Finish by listing the changed files and a short demo flow: compare arrival slots, add a booking or walk-in, and show the forecast update. Run the client build once if time allows.
+</pasted_content id="1943">
+~~~~
