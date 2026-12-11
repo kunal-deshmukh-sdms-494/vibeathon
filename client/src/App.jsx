@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Eye, Zap, Hand, Check, X, LifeBuoy, Flag, Bell, AlertTriangle, MessageCircle, UserPlus, Clock, FastForward,
-  RotateCcw, Loader2, Inbox, Utensils, Send, Power, Timer,
+  RotateCcw, Loader2, Inbox, Utensils, Send, Power, Timer, Link2, MapPin,
 } from 'lucide-react'
 
 const api = async (path, opts = {}) => {
@@ -12,6 +12,56 @@ const api = async (path, opts = {}) => {
 }
 const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) })
 const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+// Scroll something into the middle of the screen and move keyboard focus to it (or to focusId)
+function goTo(id, focusId) {
+  const el = document.getElementById(id)
+  if (!el) return
+  el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' })
+  document.getElementById(focusId || id)?.focus({ preventScroll: true })
+}
+const joinIds = (a) => a?.input?.tableIds || []
+const isJoin = (a) => a.tool === 'combine_tables'
+
+// Calm, one-time feedback for live changes: a new booking, a proposed join, a rescued no-show.
+// Compares each poll with the previous one; nothing fires on first load.
+function useMoments(state, approvals) {
+  const prev = useRef(null)
+  const [flash, setFlash] = useState({}) // tableId -> 'arrive' | 'spot' | 'rescue'
+  const [rescueCell, setRescueCell] = useState(false)
+  const [say, setSay] = useState('')
+  const pulse = useCallback((ids, kind) => {
+    setFlash((f) => ({ ...f, ...Object.fromEntries(ids.map((id) => [id, kind])) }))
+    setTimeout(() => setFlash((f) => { const n = { ...f }; ids.forEach((id) => { if (n[id] === kind) delete n[id] }); return n }), 2600)
+  }, [])
+  useEffect(() => {
+    if (!state) return
+    const now = { bookings: new Set(state.bookings.map((b) => b.id)), pending: new Set(approvals.filter((a) => a.status === 'pending').map((a) => a.id)), rescued: state.counters.rescued }
+    const p = prev.current
+    prev.current = now
+    if (!p) return
+    const lines = []
+    for (const b of state.bookings) {
+      if (p.bookings.has(b.id)) continue
+      const ids = [b.tableId, ...(b.extraTables || [])]
+      pulse(ids, 'arrive')
+      lines.push(`New booking: ${b.name}, ${b.party} guests at ${b.time}, ${ids.join(' + ')}.`)
+    }
+    for (const a of approvals) {
+      if (a.status !== 'pending' || p.pending.has(a.id)) continue
+      lines.push(isJoin(a) ? `The agent proposes joining ${joinIds(a).join(' + ')}. It needs your decision.` : 'A new decision is waiting for you.')
+    }
+    if (now.rescued > p.rescued) {
+      const rel = approvals.find((a) => a.tool === 'release_no_show' && a.status === 'approved')
+      const bk = rel && state.bookings.find((b) => b.id === rel.input?.bookingId)
+      if (bk) pulse([bk.tableId], 'rescue')
+      setRescueCell(true); setTimeout(() => setRescueCell(false), 2600)
+      lines.push('No-show rescued: the waiting party is seated.')
+    }
+    if (lines.length) setSay(lines.join(' '))
+  }, [state, approvals, pulse])
+  return { flash, pulse, rescueCell, say }
+}
 
 export default function App() {
   const [state, setState] = useState(null)
@@ -40,6 +90,7 @@ export default function App() {
   }, [])
 
   useEffect(() => { refresh(); const t = setInterval(refresh, 1500); return () => clearInterval(t) }, [refresh])
+  const moments = useMoments(state, approvals)
 
   const run = async (key, fn, ok) => {
     setBusy(key)
@@ -50,26 +101,34 @@ export default function App() {
 
   const pending = approvals.filter((a) => a.status === 'pending')
   const c = state.counters
+  // Tables named in a pending join proposal -> that approval. Derived from live data, so it clears itself once decided.
+  const joins = {}
+  for (const a of pending) if (isJoin(a)) joinIds(a).forEach((id) => { joins[id] = a })
+  const guestOf = (a) => state.requests.find((r) => r.id === a.input?.requestId)
+  const showJoin = (a) => { const ids = joinIds(a); if (!ids.length) return; moments.pulse(ids, 'spot'); goTo(`tile-${ids[0]}`) }
 
   return (
     <div className="min-h-screen">
       <Header state={state} busy={busy} run={run} />
+      <UrgentStrip pending={pending} guestOf={guestOf} />
       {error && <div role="alert" className="bg-oxblood text-white text-sm px-6 py-2">Lost connection to the host-stand server ({error}). Retrying every 2 seconds.</div>}
-      <Ledger c={c} pending={pending.length} />
+      <Ledger c={c} pending={pending.length} rescueCell={moments.rescueCell} />
       <main className="mx-auto max-w-[1500px] px-4 md:px-6 pb-12 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section className="min-w-0 space-y-6">
-          <FloorMap tables={state.tables} selected={selected} onSelect={setSelected} />
+          <FloorMap tables={state.tables} selected={selected} onSelect={setSelected} joins={joins} flash={moments.flash} guestOf={guestOf} />
           {selected && <TableDetail t={state.tables.find((t) => t.id === selected)} onClose={() => setSelected(null)} busy={busy}
             onClear={(id) => run('clear', () => post(`/tables/${id}/clear`), `${id} marked cleared. The agent is checking the waitlist.`)}
             onWatch={(id, action) => recordStep(run, id, action)} />}
           <Lists state={state} tab={tab} setTab={setTab} pace={pace} setPace={setPace} />
         </section>
         <aside className="space-y-6 min-w-0">
-          <Approvals pending={pending} recent={approvals.filter((a) => a.status !== 'pending').slice(0, 3)} run={run} forecast={state.forecast} pace={pace} />
+          <Approvals pending={pending} recent={approvals.filter((a) => a.status !== 'pending').slice(0, 3)} run={run} forecast={state.forecast} pace={pace}
+            tables={state.tables} guestOf={guestOf} onShow={showJoin} />
           <NeedsAttention state={state} run={run} busy={busy} onSelect={setSelected} />
           <Feed activity={activity} agentBusy={state.agentBusy} />
         </aside>
       </main>
+      <p className="sr-only" aria-live="polite">{moments.say}</p>
       <div className="fixed bottom-4 right-4 left-4 sm:left-auto space-y-2 z-50" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`drop px-4 py-3 rounded-lg shadow-lg text-sm sm:max-w-sm border ${t.tone === 'err' ? 'bg-oxblood text-white border-oxblood' : 'bg-aubergine text-white border-aubergine-2'}`}>{t.text}</div>
@@ -96,6 +155,25 @@ function Loading({ error }) {
       <div className="mx-auto max-w-[1500px] px-6 py-6 space-y-6 animate-pulse">
         <div className="h-24 rounded-xl bg-rule/60" />
         <div className="grid gap-6 lg:grid-cols-[1fr_380px]"><div className="h-96 rounded-xl bg-rule/60" /><div className="h-96 rounded-xl bg-rule/60" /></div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- Urgent strip: the next decision, always one tap away ---------------- */
+function joinTitle(a, guest) {
+  return `Join ${joinIds(a).join(' + ')} for ${guest?.name || a.input?.requestId}, ${a.input?.partySize} guests at ${a.input?.time}`
+}
+function UrgentStrip({ pending, guestOf }) {
+  if (!pending.length) return null
+  const a = pending[pending.length - 1] // oldest waiting decision first
+  return (
+    <div className="sticky top-0 z-40 bg-oxblood-soft border-b border-oxblood/30 shadow-[0_1px_0_rgba(124,34,48,.08)]">
+      <div className="mx-auto max-w-[1500px] px-4 md:px-6 py-2 flex items-center gap-3 text-sm text-oxblood">
+        <Hand size={16} className="shrink-0" aria-hidden />
+        <span className="font-semibold tnum shrink-0">{pending.length} waiting for you</span>
+        <span className="truncate text-ink-2 hidden sm:inline">{isJoin(a) ? joinTitle(a, guestOf(a)) : a.summary}</span>
+        <button onClick={() => goTo(`ap-${a.id}`)} className="ml-auto shrink-0 min-h-9 rounded-md bg-oxblood hover:bg-[#661B27] text-white font-semibold px-4">Review</button>
       </div>
     </div>
   )
@@ -148,10 +226,10 @@ function Header({ state, busy, run }) {
               <span>Auto mode</span>
             </label>
             <button onClick={() => run('aioff', () => post('/ai-off', { off: !state.aiOff }), state.aiOff ? 'Claude is back on duty.' : 'Claude switched off. Simulate an event: the rules engine keeps the floor running.')}
-              className="inline-flex items-center gap-1 text-[#F6EEDF]/75 hover:text-white">
+              className="inline-flex items-center gap-1 min-h-9 rounded-md px-2 -mx-2 text-[#F6EEDF]/75 hover:text-white hover:bg-white/5">
               <Power size={14} aria-hidden /> {state.aiOff ? 'Switch Claude back on' : 'Outage drill'}
             </button>
-            <button onClick={() => run('reset', () => post('/reset'), 'Demo reset to 19:30.')} className="inline-flex items-center gap-1 text-[#F6EEDF]/75 hover:text-white">
+            <button onClick={() => run('reset', () => post('/reset'), 'Demo reset to 19:30.')} className="inline-flex items-center gap-1 min-h-9 rounded-md px-2 -mx-2 text-[#F6EEDF]/75 hover:text-white hover:bg-white/5">
               <RotateCcw size={14} aria-hidden /> Reset demo
             </button>
           </div>
@@ -163,7 +241,7 @@ function Header({ state, busy, run }) {
           <CustomRequest run={run} />
           {sim.map((s) => (
             <button key={s.type} disabled={busy === s.type} onClick={() => run(s.type, () => post('/simulate', { type: s.type }), s.ok)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#F6EEDF]/25 hover:border-brass hover:bg-white/5 disabled:opacity-50 px-3 py-1.5 text-sm">
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#F6EEDF]/25 hover:border-brass hover:bg-white/5 disabled:opacity-50 px-3 min-h-9 text-sm">
               <s.icon size={15} aria-hidden /> {s.label}
             </button>
           ))}
@@ -185,14 +263,14 @@ function CustomRequest({ run }) {
     <form onSubmit={send} className="flex items-center gap-1.5 w-full md:w-auto">
       <label htmlFor="custom-req" className="sr-only">Type a booking message as a guest</label>
       <input id="custom-req" value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a guest's message, e.g. table for 3 at 10pm, one vegan"
-        className="w-full md:w-80 rounded-md bg-sheet text-ink placeholder:text-ink-3 px-3 py-1.5 text-sm" />
-      <button className="inline-flex items-center gap-1 rounded-md bg-brass hover:bg-[#B9944A] text-aubergine px-3 py-1.5 text-sm font-semibold"><Send size={14} aria-hidden /> Send</button>
+        className="w-full md:w-80 min-h-9 rounded-md bg-sheet text-ink placeholder:text-ink-3 px-3 text-sm" />
+      <button className="inline-flex items-center gap-1 rounded-md bg-brass hover:bg-[#B9944A] text-aubergine px-3 min-h-9 text-sm font-semibold shrink-0"><Send size={14} aria-hidden /> Send</button>
     </form>
   )
 }
 
 /* ---------------- Service ledger (impact counters) ---------------- */
-function Ledger({ c, pending }) {
+function Ledger({ c, pending, rescueCell }) {
   const rescued = c.rescued > 0
   return (
     <div className="mx-auto max-w-[1500px] px-4 md:px-6 py-6">
@@ -200,7 +278,7 @@ function Ledger({ c, pending }) {
         <Entry label="Handled by the agent" value={c.autoHandled} sub={c.requestsPct !== null ? `${c.requestsPct}% of booking messages handled` : 'bookings, seatings, message batches'} />
         <Entry label="Waiting for you" value={pending} urgent={pending > 0}
           sub={pending > 0 ? 'Decide in Approvals' : `${c.escalated} sent so far: ${c.approved} approved, ${c.rejected} rejected`} />
-        <Entry label="No-shows rescued" value={<>{c.rescued}<span className="text-ink-3 text-2xl">/{c.noShows}</span></>} highlight={rescued}
+        <Entry label="No-shows rescued" value={<>{c.rescued}<span className="text-ink-3 text-2xl">/{c.noShows}</span></>} highlight={rescued} moment={rescueCell ? 'cell-rescue' : ''}
           sub={<><span className={`font-display text-xl font-semibold tnum ${rescued ? 'text-olive' : 'text-ink-2'}`}>₹{c.rescuedRupees.toLocaleString('en-IN')}</span> recovered at ₹750 a guest</>} />
         <Entry label="Host time saved" value={<>{c.minutesSaved}<span className="text-ink-3 text-2xl"> min</span></>} sub="estimate: 3 min per task" />
         <div className="px-5 py-4 border-t lg:border-t-0 lg:border-l border-rule col-span-2 lg:col-span-1">
@@ -213,10 +291,10 @@ function Ledger({ c, pending }) {
   )
 }
 
-function Entry({ label, value, sub, urgent, highlight }) {
+function Entry({ label, value, sub, urgent, highlight, moment = '' }) {
   const tone = urgent ? 'bg-oxblood-soft' : highlight ? 'bg-brass-soft' : ''
   return (
-    <div className={`px-5 py-4 border-rule [&:nth-child(n+3)]:border-t lg:[&:nth-child(n+3)]:border-t-0 [&:nth-child(even)]:border-l lg:[&:not(:first-child)]:border-l transition-colors ${tone}`}>
+    <div className={`px-5 py-4 border-rule [&:nth-child(n+3)]:border-t lg:[&:nth-child(n+3)]:border-t-0 [&:nth-child(even)]:border-l lg:[&:not(:first-child)]:border-l transition-colors ${tone} ${moment}`}>
       <dt className={`text-sm ${urgent ? 'text-oxblood font-medium' : 'text-ink-2'}`}>{label}</dt>
       <dd className={`font-display text-4xl font-semibold tnum leading-tight ${urgent ? 'text-oxblood' : highlight ? 'text-olive' : ''}`}>{value}</dd>
       <dd className="text-xs text-ink-2">{sub}</dd>
@@ -258,9 +336,10 @@ function tableLook(t) {
   return { tone: 'free', line1: 'Open', line2: t.next ? `next ${t.next.time}` : 'all night', tag: '' }
 }
 
-function FloorMap({ tables, selected, onSelect }) {
+function FloorMap({ tables, selected, onSelect, joins, flash, guestOf }) {
   const byId = Object.fromEntries(tables.map((t) => [t.id, t]))
   const seated = tables.filter((t) => t.status === 'seated').length
+  const proposals = [...new Set(Object.values(joins))]
   return (
     <section aria-labelledby="floor-h" className="bg-sheet rounded-xl border border-rule-2 p-4 md:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4 pb-3 border-b border-rule">
@@ -274,9 +353,17 @@ function FloorMap({ tables, selected, onSelect }) {
               <span className={`size-3.5 rounded-sm border ${LOOK[k].tile.replace('late-pulse', '')}`} aria-hidden />{LOOK[k].word}
             </li>
           ))}
+          <li className="inline-flex items-center gap-1.5"><span className="size-3.5 rounded-sm border-2 border-dashed border-brass" aria-hidden />proposed join</li>
           <li className="inline-flex items-center gap-1.5"><span className="h-2 w-3 rounded-[3px] bg-aubergine" aria-hidden />guest in a chair</li>
         </ul>
       </div>
+      {proposals.map((a) => (
+        <div key={a.id} className="drop mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border-2 border-dashed border-brass bg-brass-soft px-3 py-2 text-sm">
+          <Link2 size={17} className="text-brass-ink shrink-0" aria-hidden />
+          <span><span className="font-semibold">{joinTitle(a, guestOf(a))}.</span> <span className="text-ink-2">The agent proposes it. You decide.</span></span>
+          <button onClick={() => goTo(`ap-${a.id}`)} className="ml-auto min-h-9 rounded-md bg-aubergine hover:bg-aubergine-2 text-white font-semibold px-4">Decide</button>
+        </div>
+      ))}
       <div className="grid gap-4 md:grid-cols-[minmax(0,480px)_1fr]">
         {ZONES.map((z) => (
           <div key={z.name} className={`rounded-lg border border-rule bg-paper/70 p-3 md:p-4 ${z.wide ? 'md:col-span-2' : ''}`}>
@@ -285,7 +372,7 @@ function FloorMap({ tables, selected, onSelect }) {
               <span className="text-xs text-ink-3">{z.note}</span>
             </h3>
             <div className="flex flex-wrap gap-x-3 gap-y-4">
-              {z.ids.map((id) => byId[id] && <TableTile key={id} t={byId[id]} active={selected === id} onSelect={onSelect} />)}
+              {z.ids.map((id) => byId[id] && <TableTile key={id} t={byId[id]} active={selected === id} onSelect={onSelect} join={joins[id]} moment={flash[id]} />)}
             </div>
           </div>
         ))}
@@ -304,18 +391,20 @@ function Chairs({ n, filled }) {
   )
 }
 
-function TableTile({ t, active, onSelect }) {
+function TableTile({ t, active, onSelect, join, moment }) {
   const look = tableLook(t)
   const L = LOOK[look.tone]
   const half = Math.ceil(t.seats / 2)
   const filled = t.status === 'seated' ? t.occupant?.party || 0 : 0
   const w = t.seats === 6 ? 'w-40' : t.seats === 4 ? 'w-[7.5rem]' : 'w-[6.5rem]'
+  const partners = join ? joinIds(join).filter((x) => x !== t.id) : []
+  const joinSay = join ? `. Proposed to join with ${partners.join(' and ')} for ${join.input?.partySize} guests at ${join.input?.time}, waiting for your decision` : ''
   return (
-    <button onClick={() => onSelect(active ? null : t.id)} aria-pressed={active}
-      aria-label={`${t.id}, ${t.seats} seats, ${L.word}: ${look.line1}, ${look.line2}`}
+    <button id={`tile-${t.id}`} onClick={() => onSelect(active ? null : t.id)} aria-pressed={active}
+      aria-label={`${t.id}, ${t.seats} seats, ${L.word}: ${look.line1}, ${look.line2}${joinSay}`}
       className={`${w} group flex flex-col gap-1 items-stretch text-left rounded-lg`}>
       <Chairs n={half} filled={Math.min(filled, half)} />
-      <div className={`rounded-md border-[1.5px] overflow-hidden transition-transform group-hover:-translate-y-0.5 ${L.tile} ${active ? 'ring-2 ring-aubergine ring-offset-2 ring-offset-paper' : ''}`}>
+      <div className={`rounded-md border-[1.5px] overflow-hidden transition-transform group-hover:-translate-y-0.5 ${L.tile} ${join ? 'joining' : ''} ${moment ? `moment-${moment}` : ''} ${active ? 'ring-2 ring-aubergine ring-offset-2 ring-offset-paper' : ''}`}>
         <div className={`flex items-center justify-between px-2 py-0.5 text-[11px] font-semibold ${L.band}`}>
           <span><span aria-hidden className="mr-1">{L.glyph}</span>{L.word}</span>
           <span className="tnum font-medium">{look.tag}</span>
@@ -328,6 +417,11 @@ function TableTile({ t, active, onSelect }) {
           <div className="text-xs font-medium truncate mt-1">{look.line1}</div>
           <div className="text-[11px] text-ink-2 truncate tnum">{look.line2}</div>
         </div>
+        {join && (
+          <div className="flex items-center gap-1 bg-brass text-aubergine px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap" aria-hidden>
+            <Link2 size={12} className="shrink-0" /><span className="truncate">Join {partners.join('+')} at {join.input?.time}</span>
+          </div>
+        )}
       </div>
       <Chairs n={t.seats - half} filled={Math.max(0, filled - half)} />
     </button>
@@ -364,7 +458,7 @@ function TableDetail({ t, onClose, onClear, onWatch, busy }) {
     <div className="drop bg-sheet rounded-xl border border-rule-2 p-4 flex flex-wrap items-center gap-4">
       <div className="font-display text-3xl font-semibold">{t.id}</div>
       <div className="text-sm">
-        <div>{t.seats} seats, {t.zone}</div>
+        <div>{t.seats} seats, {t.zone}{t.joinsWith?.length ? <span className="text-ink-2">. Joins with {t.joinsWith.join(', ')}</span> : null}</div>
         <div className="text-ink-2">
           {t.status === 'seated' ? `${t.occupant?.name}, ${t.occupant?.party} guests, expected to leave about ${t.occupant?.until}` : 'No one seated'}
           {t.next && `. Next booking: ${t.next.name}, ${t.next.party} guests at ${t.next.time}`}
@@ -650,7 +744,83 @@ function NeedsAttention({ state, run, busy, onSelect }) {
 }
 
 /* ---------------- Approvals ---------------- */
-function Approvals({ pending, recent, run, forecast, pace }) {
+// Join chit: the proposed tables as small floor tiles, chairs filled up to the party size, so extra seats show as empty chairs.
+// "Can be pushed together" is claimed only when the floor plan's explicit joinsWith data lists every neighbouring pair.
+function JoinChit({ a, tables, onShow }) {
+  const byId = Object.fromEntries(tables.map((t) => [t.id, t]))
+  const ids = joinIds(a)
+  const party = a.input?.partySize || 0
+  const seatsOf = (id, i) => a.input?.seatsEach?.[i] ?? byId[id]?.seats ?? 0
+  const seats = ids.reduce((n, id, i) => n + seatsOf(id, i), 0)
+  const extra = a.input?.extraSeats ?? seats - party
+  const pairOk = (x, y) => (byId[x]?.joinsWith || []).includes(y) || (byId[y]?.joinsWith || []).includes(x)
+  const listed = ids.length > 1 && ids.every((id, i) => i === 0 || pairOk(ids[i - 1], id))
+  let left = party
+  return (
+    <div className="mt-3">
+      <button onClick={() => onShow(a)} aria-label={`Show ${ids.join(' and ')} on the floor`}
+        className="group w-full rounded-lg border border-rule bg-paper/70 hover:border-brass px-2 pt-2 pb-1.5">
+        <div className="flex items-center justify-center">
+          {ids.map((id, i) => {
+            const t = byId[id] || { id, seats: 0, zone: '' }
+            const sit = Math.min(t.seats, left); left -= sit
+            const half = Math.ceil(t.seats / 2)
+            return (
+              <div key={id} className="contents">
+                {i > 0 && (
+                  <div className="flex-1 min-w-5 max-w-12 flex items-center" aria-hidden>
+                    <span className={`flex-1 border-t-2 ${pairOk(ids[i - 1], id) ? 'border-brass' : 'border-dashed border-oxblood/60'}`} />
+                    <span className="size-5 shrink-0 rounded-full border-2 border-brass bg-sheet grid place-items-center text-brass-ink"><Link2 size={11} /></span>
+                    <span className={`flex-1 border-t-2 ${pairOk(ids[i - 1], id) ? 'border-brass' : 'border-dashed border-oxblood/60'}`} />
+                  </div>
+                )}
+                <div className="w-[5.25rem] shrink-0 flex flex-col gap-1">
+                  <Chairs n={half} filled={Math.min(sit, half)} />
+                  <div className="rounded-md border-2 border-dashed border-brass bg-sheet text-left overflow-hidden">
+                    <div className="px-1.5 pt-1 pb-1">
+                      <div className="font-display text-lg font-semibold leading-none">{t.id}</div>
+                      <div className="text-[11px] text-ink-2 tnum">{seatsOf(id, i)} seats</div>
+                      <div className="text-[10px] text-ink-3 truncate">{t.zone}</div>
+                    </div>
+                  </div>
+                  <Chairs n={t.seats - half} filled={Math.max(0, sit - half)} />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-brass-ink group-hover:underline"><MapPin size={12} aria-hidden /> Show on floor</span>
+      </button>
+      <p className="mt-2 text-sm tnum">
+        {ids.map((id, i) => <span key={id}>{i > 0 && ' + '}<span className="font-semibold">{id}</span> ({seatsOf(id, i)} seats)</span>)}
+        {' = '}<span className="font-semibold">{seats} seats</span> for {party} guests
+      </p>
+      <p className={`text-xs ${extra < 0 ? 'text-oxblood font-semibold' : 'text-ink-2'}`}>
+        {extra < 0 ? `Short by ${-extra} seats` : extra === 0 ? 'No extra seats' : `${extra} extra seat${extra > 1 ? 's' : ''}`}
+      </p>
+      <p className={`mt-1 text-xs ${listed ? 'text-olive' : 'text-oxblood font-medium'}`}>
+        {listed ? `Floor plan: ${ids.join(' and ')} can be pushed together.` : `The floor plan does not list ${ids.join(' and ')} as joinable. Check before you approve.`}
+      </p>
+    </div>
+  )
+}
+
+function JoinDetails({ a, guest }) {
+  const tags = a.input?.tags || []
+  return (
+    <dl className="mt-3 grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1 text-sm">
+      <dt className="text-ink-3">Guest</dt>
+      <dd>{guest?.name || a.input?.requestId} <span className="text-ink-3 text-xs">{guest?.channel ? `via ${guest.channel}` : ''}</span></dd>
+      <dt className="text-ink-3">Time</dt>
+      <dd className="font-display text-base font-semibold tnum leading-snug">{a.input?.time}</dd>
+      <dt className="text-ink-3">Needs</dt>
+      <dd className="flex flex-wrap gap-1">{tags.length ? tags.map((t) => <Pill key={t} tone="held">{t}</Pill>) : <span className="text-ink-3">none mentioned</span>}</dd>
+      {guest?.text && <><dt className="text-ink-3">Message</dt><dd className="font-display italic text-ink-2 line-clamp-2" title={guest.text}>“{guest.text}”</dd></>}
+    </dl>
+  )
+}
+
+function Approvals({ pending, recent, run, forecast, pace, tables, guestOf, onShow }) {
   const urgent = pending.length > 0
   return (
     <section aria-labelledby="ap-h" className={`rounded-xl border p-4 transition-colors ${urgent ? 'bg-brass-soft border-oxblood/50 shadow-[0_0_0_3px_rgba(124,34,48,.08)]' : 'bg-sheet border-rule-2'}`}>
@@ -662,15 +832,21 @@ function Approvals({ pending, recent, run, forecast, pace }) {
       {!urgent && <p className="text-sm text-ink-2 mt-1">Nothing needs you. The agent asks here before it releases a booked table or joins tables.</p>}
       <ul className="mt-5 space-y-5">
         {pending.map((a) => (
-          <li key={a.id} className="chit drop rounded-lg px-4 pt-4 pb-3">
+          <li key={a.id} id={`ap-${a.id}`} tabIndex={-1} className="chit drop rounded-lg px-4 pt-4 pb-3 scroll-mt-16">
             <p className="text-xs text-oxblood font-semibold">{a.tool === 'release_no_show' ? 'Release a booked table' : 'Join tables for a large party'}</p>
-            <p className="font-medium text-[15px] mt-1 leading-snug">{a.summary}</p>
+            {isJoin(a) ? (
+              <>
+                <p className="font-display text-xl font-semibold mt-0.5 leading-snug">{joinTitle(a, guestOf(a))}</p>
+                <JoinChit a={a} tables={tables} onShow={onShow} />
+                <JoinDetails a={a} guest={guestOf(a)} />
+              </>
+            ) : <p className="font-medium text-[15px] mt-1 leading-snug">{a.summary}</p>}
             <p className="text-sm text-ink-2 mt-2 pt-2 border-t border-dashed border-rule-2"><span className="font-medium text-ink">Why: </span>{a.reason}</p>
             <p className="text-xs text-ink-3 mt-1">Proposed at {fmt(a.clock)} by {a.mode === 'claude' ? 'Claude' : 'the rules engine'}</p>
             <PaceWarning approval={a} f={forecast} pace={pace} />
             <div className="flex gap-2 mt-3">
-              <button onClick={() => run(`ap-${a.id}`, () => post(`/approvals/${a.id}/approve`), (r) => `Approved. ${r.summary}`)} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-olive hover:bg-[#485731] text-white px-4 py-2.5 text-sm font-semibold"><Check size={16} aria-hidden /> Approve</button>
-              <button onClick={() => run(`ap-${a.id}`, () => post(`/approvals/${a.id}/reject`), 'Rejected. The agent keeps holding the table.')} className="inline-flex items-center gap-1.5 rounded-md border border-ink/25 hover:bg-paper px-4 py-2.5 text-sm"><X size={16} aria-hidden /> Reject</button>
+              <button onClick={() => run(`ap-${a.id}`, () => post(`/approvals/${a.id}/approve`), (r) => `Approved. ${r.summary}`)} className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-11 rounded-md bg-olive hover:bg-[#485731] text-white px-4 text-sm font-semibold"><Check size={16} aria-hidden /> Approve</button>
+              <button onClick={() => run(`ap-${a.id}`, () => post(`/approvals/${a.id}/reject`), isJoin(a) ? 'Rejected. The request is marked for you to arrange.' : 'Rejected. The agent keeps holding the table.')} className="inline-flex items-center gap-1.5 min-h-11 rounded-md border border-ink/25 bg-sheet hover:bg-paper text-ink-2 px-4 text-sm"><X size={16} aria-hidden /> Reject</button>
             </div>
           </li>
         ))}

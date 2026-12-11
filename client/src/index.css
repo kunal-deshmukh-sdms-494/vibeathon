@@ -36,10 +36,29 @@ body { background-image: radial-gradient(rgba(43,26,41,.035) 1px, transparent 1p
 /* Held tables: faint diagonal hatch so "held" reads without colour */
 .hatch { background-image: repeating-linear-gradient(135deg, rgba(169,132,58,.16) 0 2px, transparent 2px 7px); }
 
+/* Proposed join: the chit's perforation, drawn around the exact tables. Dashed = proposed, not done. */
+.joining { outline: 2px dashed var(--color-brass); outline-offset: 1px; }
+
+/* Late tables pulse a few times, then rest: the oxblood band keeps saying "late" without nagging all night */
 @keyframes latepulse { 0%,100% { box-shadow: 0 0 0 0 rgba(124,34,48,.40) } 50% { box-shadow: 0 0 0 6px rgba(124,34,48,0) } }
-.late-pulse { animation: latepulse 1.8s ease-in-out infinite; }
+.late-pulse { animation: latepulse 1.8s ease-in-out 4; }
 @keyframes fresh { from { background-color: var(--color-brass-soft) } to { background-color: transparent } }
 .fresh { animation: fresh 2.6s ease-out; }
 @keyframes drop { from { transform: translateY(-6px); opacity: 0 } to { transform: none; opacity: 1 } }
 .drop { animation: drop .35s ease-out; }
-@media (prefers-reduced-motion: reduce) { .late-pulse, .fresh, .drop { animation: none } }
+
+/* One-time moments on a table: a booking lands (brass), "show on floor" (brass, a little longer), a no-show rescued (olive) */
+@keyframes glow-brass { from { box-shadow: 0 0 0 0 rgba(169,132,58,.7) } to { box-shadow: 0 0 0 12px rgba(169,132,58,0) } }
+@keyframes glow-olive { from { box-shadow: 0 0 0 0 rgba(86,102,58,.7) } to { box-shadow: 0 0 0 12px rgba(86,102,58,0) } }
+.moment-arrive { animation: glow-brass 1.2s ease-out 2; }
+.moment-spot { animation: glow-brass 0.85s ease-out 3; }
+.moment-rescue { animation: glow-olive 1.2s ease-out 2; }
+@keyframes cell-rescue { from { background-color: #D9E0BF } to { background-color: var(--color-brass-soft) } }
+.cell-rescue { animation: cell-rescue 2.4s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .late-pulse, .fresh, .drop, .moment-arrive, .moment-spot, .moment-rescue, .cell-rescue { animation: none }
+  /* same signal, held still for the moment's 2.6 s instead of animating */
+  .moment-arrive, .moment-spot { box-shadow: 0 0 0 4px var(--color-brass) }
+  .moment-rescue { box-shadow: 0 0 0 4px var(--color-olive) }
+}
