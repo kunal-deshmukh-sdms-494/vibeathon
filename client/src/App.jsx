@@ -162,8 +162,8 @@ function Counters({ c }) {
 }
 
 const ZONES = [
-  { name: 'Window', ids: ['T1', 'T2', 'T3', 'T4'] },
-  { name: 'Main hall', ids: ['T5', 'T6', 'T7', 'T8', 'T17', 'T18', 'T19', 'T20'] },
+  { name: 'Main hall (step-free)', ids: ['T5', 'T6', 'T7', 'T8', 'T17', 'T18', 'T19', 'T20'], wide: true },
+  { name: 'Window (quiet)', ids: ['T1', 'T2', 'T3', 'T4'] },
   { name: 'Courtyard', ids: ['T9', 'T10', 'T11', 'T12', 'T13', 'T14', 'T15', 'T16'] },
 ]
 
@@ -198,9 +198,9 @@ function FloorMap({ tables, selected, onSelect }) {
           <span className="inline-flex items-center gap-1"><span className="size-2.5 rounded-full bg-ink" /> guest seated</span>
         </div>
       </div>
-      <div className="grid gap-4 xl:grid-cols-[auto_1fr_1fr]">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,470px)_1fr]">
         {ZONES.map((z) => (
-          <div key={z.name} className="rounded-lg bg-stone/60 p-3">
+          <div key={z.name} className={`rounded-lg bg-stone/60 p-3 ${z.wide ? 'md:col-span-2' : ''}`}>
             <h3 className="text-sm font-semibold text-ink-2 mb-2">{z.name}</h3>
             <div className="flex flex-wrap gap-3">
               {z.ids.map((id) => byId[id] && <TableTile key={id} t={byId[id]} active={selected === id} onSelect={onSelect} />)}
