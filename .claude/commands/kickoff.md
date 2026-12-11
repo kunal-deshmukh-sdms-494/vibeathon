@@ -21,17 +21,18 @@ If the problem statement above is empty, stop and ask the user to paste it.
 
 ## Step 2: Understand the problem → write `PROBLEM.md`
 - **In one sentence:** the problem in plain business language.
-- **Who is affected:** 1-3 user types, and what a bad day looks like for each.
+- **Who is affected:** 1-3 user types, and what a bad day looks like for each. Always include the **buyer or decision-maker** (who pays or approves the solution).
 - **The real need:** the underlying need, not just the literal ask. What would make a user say "finally!"?
-- **Impact and cost:** time, money, errors, frustration. Use realistic, clearly-labelled estimates if no numbers are given.
-- **What success looks like:** 3 measurable outcomes.
-- **Assumptions:** what we are assuming because the statement is silent.
-- **Edge cases a judge might ask about:** 3-5.
-Keep it under 300 words and avoid jargon. Judges skim.
+- **Impact and cost:** convert **every** pain into hours or ₹ (not just the biggest one), plus errors and frustration. Use realistic, clearly-labelled estimates with the maths shown in brief (for example 120 flats × 10 min × 2.5 chases ≈ 50 h/month).
+- **What success looks like:** 3 measurable outcomes. Each one maps to a **named in-app counter** that proves it in the demo, and the wording must match what the agent actually does (for example, "auto-handled **or queued for approval**").
+- **Assumptions:** what we are assuming because the statement is silent. Cover **how each kind of data enters the system** (channel, who records what, for example how a payment gets marked) and **adoption** (why users will actually use it).
+- **Edge cases a judge might ask about:** 3-5, including one on **privacy and compliance** (personal data, India's DPDP Act 2023) and one on **what happens when the AI is wrong**.
+Keep it under 350 words. Use tables and bullets and avoid jargon. Judges skim.
 
 ## Step 3: Approach → write `DECISIONS.md`
-- **Options:** 2-3 genuinely different approaches. For each: a one-line idea, pros, cons, and whether it fits 90 minutes.
-- **Chosen approach and why.** Tie it to the user need and to the time limit.
+- **Options:** 3-4 genuinely different approaches, always including **"adopt an existing product"** (name the real market players) and a simple non-AI app. Write the cons as **what users lose**, never "scores low". Score each option on **impact / build risk / demo risk** in one table.
+- **Chosen approach and why.** Tie it to the user need and to the time limit, and explain the **priority order** (why this feature first, even if another pain is bigger).
+- **Trade-offs accepted:** a table of decision | what we gave up | why that's OK. Cover storage, model choice (why Opus 5.5 at low effort is worth it), simulation vs real integrations, and no logins.
 - **Must-have features (3):** the core flow that must work end to end in the demo. At least one must be agent-driven.
 - **Agent design (REQUIRED, the heart of the solution):** the solution MUST be agentic: an AI agent that does the work and makes humans less necessary. Define:
   - the agent's **goal** and the human work it removes (say which steps go from manual to automatic),
@@ -39,16 +40,27 @@ Keep it under 300 words and avoid jargon. Judges skim.
   - **tools** (4-6 app actions it can take, each marked auto or needs-approval),
   - the **human-in-the-loop** points (only high-risk actions),
   - the **Agent Activity Feed** and **impact counters** shown in the UI,
-  - **guardrails and fallback**.
+  - **guardrails and fallback**, including **rate and cadence limits** (the agent must never spam: for example at most 1 reminder per person per N days, and the timer skips recently handled items), idempotency, and **data minimisation** (send IDs, not names or phone numbers, to the API).
   Make it clear why this is better than a plain CRUD app or a chatbot.
 - **The "wow" moment (1):** the agent visibly handling a real situation on its own during the demo (for example, "Simulate event" → the agent triages, acts and logs it, and only asks the human for the risky step).
 - **Deliberately out of scope:** what we are cutting and why. This shows judgment.
 - **Stack:** follow CLAUDE.md defaults and the `agentic-builder` skill layout unless the problem demands otherwise, and say why.
 - **Build phases with time boxes:** use clock times computed from T0. The core flow works by T0+50, feature freeze is at T0+70, and T0+70 to T0+90 goes to judge fixes, PPT, README and push.
-- **Demo data:** what realistic made-up data we will seed. No client data.
-- **Risks and cut order:** the top 3 risks with mitigations, and the order to drop features if we fall behind.
+- **Demo data:** what realistic made-up data we will seed, with counts that **match the numbers used in PROBLEM.md** (every record the agent touches has the fields it needs). No client data.
+- **Risks and cut order:** the top 3 risks with mitigations. Always include "the wow event is mis-handled live", mitigated by pinning that scenario in the rules fallback. Give the order to drop features if we fall behind, **never cutting anything the wow moment depends on**, plus one whole-lane cut with a clock time ("if the core isn't done by HH:MM, drop X").
 - **Demo reachability:** if the demo needs a phone or a second device, plan how it reaches the app (LAN IP, not localhost).
-Keep DECISIONS.md under 600 words. Use tables and bullets, not prose.
+- **Decision log:** timestamped one-liners (plan written, judge fixes applied, user approvals). Keep it accurate.
+Keep DECISIONS.md under 800 words. Use tables and bullets, not prose.
+
+## Step 3b: Self-consistency check (silent, before committing)
+Re-read both docs and fix any contradiction:
+- every success metric has a counter listed in the agent design,
+- the wow moment uses only features that are not in the cut order,
+- the seed data counts match the numbers in PROBLEM.md,
+- every data flow the agent relies on has an assumption explaining where the data comes from,
+- the success wording matches the autonomy levels,
+- the decision log is accurate.
+Judges and the rubric-judge dock most points for internal contradictions.
 
 ## Step 4: Checkpoint
 Commit both docs (`Add problem analysis and approach`). Then launch the `rubric-judge` agent **in the background** to review PROBLEM.md and DECISIONS.md for the Problem understanding and Thinking and approach areas only. Do not wait for it. When it reports back, apply only the fixes that take under 2 minutes, staying within the word limits (trim elsewhere if needed), commit, and tell the user in 2-3 lines.
