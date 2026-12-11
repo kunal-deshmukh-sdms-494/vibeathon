@@ -341,7 +341,7 @@ Our targets: re-seat 60% of no-show tables, have the agent handle 80% of booking
     { x: rx + 0.25, y: 2.42, w: rw - 0.45, h: 2.15, fontFace: F, fontSize: 14, color: C.text, valign: "top", paraSpaceAfter: 7 });
   s.addShape("rect", { x: rx, y: 4.82, w: rw, h: 2.03, fill: { color: C.black }, line: none });
   s.addText("CUT ON PURPOSE (FOR NOW)", { x: rx + 0.25, y: 4.92, w: rw - 0.5, h: 0.35, fontFace: F, fontSize: 12, bold: true, color: C.orange, charSpacing: 2 });
-  const chips = ["Deposits", "Real WhatsApp links", "Multi-outlet", "Staff rosters", "Logins", "Billing"];
+  const chips = ["Payment gateway", "Real WhatsApp links", "Multi-outlet", "Staff rosters", "Logins", "Billing"];
   const chw = (rw - 0.5 - 0.15) / 2;
   chips.forEach((t, i) => {
     const x = rx + 0.25 + (i % 2) * (chw + 0.15), y = 5.35 + Math.floor(i / 2) * 0.48;
@@ -356,7 +356,7 @@ The biggest leak, no-shows and walk-aways, is a timing problem: someone has to w
 
 Key decisions: start with the biggest leak, no-show tables. A human approves anything risky. It never breaks: if the AI is switched off, a rules engine keeps the floor running. And it's private: the AI never sees guest names or phone numbers.
 
-We cut deposits, real WhatsApp connections, multi-outlet, staff rosters, logins and billing on purpose, to get the core money leak right first.`);
+We cut a real payment gateway (the ₹300 booking advance is a demo checkout), real WhatsApp connections, multi-outlet, staff rosters, logins and billing on purpose, to get the core money leak right first.`);
 }
 
 // ---------------------------------------------------------------- 9. How we used AI
@@ -402,7 +402,7 @@ And inside the product, Claude Opus 5.5 is the host agent, with a rules engine a
   s.addText("Every seat filled at peak.\nThe host just approves.", { x: 0.6, y: 1.2, w: 10, h: 1.9, fontFace: F, fontSize: 42, bold: true, color: C.white, valign: "top", lineSpacingMultiple: 1.1 });
   const d = [
     ["Real channels", "WhatsApp Business and aggregator bookings flow straight in."],
-    ["Smart deposits", "Ask for a deposit only on high-risk bookings."],
+    ["Real payments", "Collect the ₹300 advance through a real gateway."],
     ["Spots no-shows", "Uses past visits to spot who may not show."],
     ["Multi-outlet view", "One dashboard, with seat-fit and table-turn forecasts."],
   ];
@@ -420,7 +420,7 @@ And inside the product, Claude Opus 5.5 is the host agent, with a rules engine a
   s.addText("An AI host that fills every seat at peak", { x: 0.6, y: H - 0.47, w: 8, h: 0.36, fontFace: F, fontSize: 12, italic: true, color: C.white, valign: "middle" });
   s.addText("Thank you", { x: W - 5.2, y: H - 0.85, w: 4.9, h: 0.7, fontFace: F, fontSize: 24, bold: true, color: C.white, align: "right", valign: "middle" });
   dots(s, W - 2.4, 0.3);
-  s.addNotes(`What's next? Connect the real channels: WhatsApp Business and aggregator bookings flowing straight in. Ask for a deposit only on high-risk bookings. Learn no-show risk from past visits. And a multi-outlet dashboard with seat-fit and table-turn forecasts.
+  s.addNotes(`What's next? Connect the real channels: WhatsApp Business and aggregator bookings flowing straight in. Collect the ₹300 booking advance through a real payment gateway. Learn no-show risk from past visits. And a multi-outlet dashboard with seat-fit and table-turn forecasts.
 
 The idea stays simple: every seat filled at peak, and the host just approves.
 

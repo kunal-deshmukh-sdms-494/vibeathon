@@ -116,7 +116,7 @@ Full reasoning is in [PROBLEM.md](PROBLEM.md) and [DECISIONS.md](DECISIONS.md).
 - **Simulated channels and clock**, not real WhatsApp or booking-app connections. This keeps the demo the same every time, and the same action functions plug into real APIs later.
 - **A JSON file, not a database, and no logins.** That's enough for one restaurant's host stand.
 
-**Cut on purpose:** deposits, real WhatsApp and booking-app connections, multiple outlets, staff rosters, logins and billing. There is no separate guest page either: guests keep using WhatsApp, calls or booking apps, and the agent reads those messages.
+**Cut on purpose:** a real payment gateway (the ₹300 advance on the guest booking page is a demo checkout), real WhatsApp and booking-app connections, multiple outlets, staff rosters, logins and billing. Guests can also book on a simple web page (`/#book`, linked from the demo controls) with a ₹300 advance by UPI, card or netbanking; the agent picks their table.
 
 ### Architecture
 ```
@@ -154,6 +154,6 @@ The model is pinned to `claude-opus-5-5` with `output_config.effort: "low"`. A s
 
 ## What's next
 - Real WhatsApp Business and booking-app connections, and table status from the billing system, so "table cleared" is automatic.
-- Learning no-show risk from past nights, with deposits for high-risk bookings, and a forecast that uses real history across nights and outlets.
+- Learning no-show risk from past nights, with a real payment gateway for the booking advance, and a forecast that uses real history across nights and outlets.
 
 All data is made up. No client data or company code was used.

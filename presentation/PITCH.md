@@ -61,6 +61,8 @@ Speak slowly. Each agent step in the live demo takes about 5 to 15 seconds, so k
 6. **Approve**: Shah is seated at T7 and the table-ready message is sent. Counters: "No-shows rescued" 1/1 with ₹3,000 recovered, and the Seat-fit bar moves up from 69%.
 7. *(Optional)* Type your own request in the box, for example "table for 3 at 10pm, one vegan", and click **Send**.
 8. *(Optional)* Click **Outage drill** (top right) to switch Claude off, then **Walk-in arrives**. The rules engine seats or quotes the walk-in, and the feed marks it as the fallback. Click **Outage drill** again to switch Claude back on.
+9. *(Optional, the joined-table moment)* Click **New booking message** a third time: Rohan, birthday, 8 guests at 21:00. T17 and T18 get a dashed brass outline on the floor, and the approval card shows the join chit: "T17 (6 seats) + T18 (6 seats) = 12 seats for 8 guests", 4 extra seats, "Floor plan: T17 and T18 can be pushed together", and birthday and cake. Click **Show on floor**, then **Approve**: the outline clears and the Bookings tab shows Rohan on T17+T18. (A pace warning also shows on the card; Approve still works.)
+10. *(Optional, the guest side)* Click **Guest booking page** in the demo controls. Choose 4 guests and a time, enter a name and mobile number, click **Continue to advance payment**, keep **UPI**, enter `demo@upi`, and click **Pay ₹300 and book**. Within seconds the page shows "You're booked: Table T… ", and the booking appears in the host stand's Booking messages and Bookings tabs. Demo card: 4111 1111 1111 1111, 12/28, CVV 123.
 
 ### If something goes wrong
 - **Anything looks off:** click **Reset demo**. It restores 19:30 with fresh data.
@@ -77,7 +79,7 @@ Speak slowly. Each agent step in the live demo takes about 5 to 15 seconds, so k
 We looked at aggregator apps, a digital register and a WhatsApp chatbot. Aggregators charge ₹50 to 100 per guest, own the guest data and still leave no-shows to the host; a register and a chatbot only digitise one piece. The biggest leak is a timing problem: someone has to watch the clock all night, and an agent can do that while a person can't.
 
 **2. What did you cut, and why?**
-Deposits, real WhatsApp and aggregator connections, multi-outlet, staff rosters, logins and billing. We cut them on purpose to nail the one flow that loses the most money, the no-show rescue, from start to finish. The agent's actions are ordinary app functions, so real channels can plug in later without changing the agent.
+A real payment gateway (the ₹300 advance on the guest booking page is a demo checkout), real WhatsApp and aggregator connections, multi-outlet, staff rosters, logins and billing. We cut them on purpose to nail the one flow that loses the most money, the no-show rescue, from start to finish. The agent's actions are ordinary app functions, so real channels can plug in later without changing the agent.
 
 **3. How did you use AI tools beyond generating code?**
 Claude Code wrote the problem analysis and the decision record before any code. A separate AI judge agent scored us against the official rubric at each checkpoint: 17 out of 20 on the plan, 36 out of 50 after the first build. We fixed its top gaps in order. A build check ran after every change, a browser tool clicked through the demo like a judge and took the screenshots, and every prompt is logged in PROMPTS.md.
@@ -96,6 +98,9 @@ Guest names and phone numbers never go to the AI. It sees booking IDs, party siz
 
 ---
 
+**"Is the ₹300 payment real?"**
+"No, and the page says so. It's a demo checkout: it validates UPI IDs, card numbers and banks like a real one, but no money moves, and card, UPI and bank details never leave the guest's browser. Only the payment method and a reference go to the restaurant. Plugging in a real payment gateway is our next step, and the advance is what cuts no-shows at the source."
+
 ## Backup prompt for an external slides tool (for example Gamma)
 
 Paste this if the PowerPoint file can't be used:
@@ -106,11 +111,11 @@ Create a 10-slide business pitch deck for "TableTurn", an AI host agent for rest
 1. Title: "TableTurn: an AI host that fills every seat at peak". Demo restaurant: Saffron Table, Koregaon Park, Pune (20 tables, 72 seats, Saturday dinner, made-up data).
 2. The problem: Saturday 8 PM, one host juggles the phone, WhatsApp (half in Hinglish), a paper register and the door. Booked tables sit empty (no-shows, poor table fit) while walk-ins are told "15 minutes", wait 40, and leave.
 3. Why it matters (label as estimates): no-shows about ₹90,000/month; walk-aways about ₹80,000/month; manual booking handling about 90 host hours/month (₹27,000); seat-fit only 69% at peak. Total close to ₹2 lakh a month for one restaurant.
-4. Our solution: an AI host agent that runs the floor. Example: a guest writes "4 log ke liye 8:45 pe table milega? wheelchair access chahiye" and the agent books a table in the step-free hall and sends the confirmation. It also seats walk-ins when a table frees, sends reminders and honest wait times, and chases late guests.
+4. Our solution: an AI host agent that runs the floor. Example: a guest writes "4 log ke liye 8:45 pe table milega? wheelchair access chahiye" and the agent books a table in the step-free hall and sends the confirmation. It also seats walk-ins when a table frees, sends reminders and honest wait times, and chases late guests. Guests can also book on a simple web page and pay a ₹300 advance by UPI, card or netbanking; the agent picks their table.
 5. Meet the agent: before (host types bookings, guesses table fit and wait times, watches the door) vs after (agent does it). The human approves only two risky moves: giving a booked table away, and joining tables for a party over 6. A "no" is final. Live counters: handled by the agent, waiting for you, no-shows rescued (₹), host time saved, seat-fit (69% at 19:30, target 85%).
 6. The wow moment: 19:40 Kulkarni (party of 4, table 7) is late, so the agent sends "running late?". 19:45 the agent asks: release table 7 to the Shah family, waiting 25 minutes? The host taps Approve: Shah seated, 1/1 no-show rescued, ₹3,000 recovered, seat-fit up from 69%.
 7. Benefits: host gets about 3 hours a day back; guests get instant, honest answers in English or Hinglish; owner re-seats no-show tables, avoids ₹50-100 per guest aggregator fees and keeps guest data. Targets: no-show tables re-seated 0% to 60%; booking requests handled by the agent 0% to 80%; seat-fit 69% to 85%.
-8. Why this approach: compared aggregator apps (District/Dineout, EazyDiner, OpenTable, SevenRooms), a digital register and a WhatsApp chatbot; chose the AI host agent because no-shows are a timing problem no person can watch all night. Key decisions: start with the biggest leak, human approves anything risky, a rules engine keeps the floor running if the AI is off, the AI never sees guest names or phone numbers. Cut on purpose: deposits, real WhatsApp links, multi-outlet, staff rosters, logins, billing.
+8. Why this approach: compared aggregator apps (District/Dineout, EazyDiner, OpenTable, SevenRooms), a digital register and a WhatsApp chatbot; chose the AI host agent because no-shows are a timing problem no person can watch all night. Key decisions: start with the biggest leak, human approves anything risky, a rules engine keeps the floor running if the AI is off, the AI never sees guest names or phone numbers. Cut on purpose: a real payment gateway (the ₹300 advance is a demo checkout), real WhatsApp links, multi-outlet, staff rosters, logins, billing.
 9. How we used AI to build it: Claude Code (Claude Opus 5.5) planned and built it end to end in 90 minutes; an AI judge scored the work on the official rubric at each checkpoint (17/20 on the plan, 36/50 after the first build, gaps fixed); automatic checks after every change; a browser robot tested the demo and took screenshots; every prompt logged. Headline: "Faster, verified, higher quality".
-10. What's next: real WhatsApp Business and aggregator connections, deposits for high-risk bookings, learning no-show risk from history, a multi-outlet dashboard with seat-fit and table-turn forecasts. Closing line: "Every seat filled at peak. The host just approves."
+10. What's next: real WhatsApp Business and aggregator connections, a real payment gateway for the ₹300 booking advance, learning no-show risk from history, a multi-outlet dashboard with seat-fit and table-turn forecasts. Closing line: "Every seat filled at peak. The host just approves."
 ```
